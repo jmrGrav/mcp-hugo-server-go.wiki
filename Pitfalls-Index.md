@@ -15,6 +15,10 @@ This page groups the known operational pitfalls for `mcp-hugo-server-go`.
 - [[Pitfall Redirect URI Exact Matching]]
 - [[Pitfall Claude auth callback vs oauth callback]]
 
+## Release Process
+
+- [[Pitfall Release Tag Drift]]
+
 ## Current Scope Rule
 
 Canonical advertised scopes:

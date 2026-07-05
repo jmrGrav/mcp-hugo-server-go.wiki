@@ -71,6 +71,7 @@ The current reference config examples live in the repository:
   - [[Pitfall OAuth Client Max Scope]] — scope clamping vs rejection
   - [[Pitfall Anonymous vs Authenticated Server]] — tool boundary between scopes
   - [[Pitfall openid-configuration 404]] — ChatGPT OIDC probe returns 404 (expected)
+  - [[Pitfall Release Tag Drift]] — release tag points behind verified main
 - [[Live Deployment Runbook]]
 - [[OAuth Clients and Scopes]]
 - [[Scope and Tool Matrix]]
