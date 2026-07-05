@@ -64,6 +64,12 @@ The current reference config examples live in the repository:
 ## Important Pages
 
 - [[AgentReady Pitfalls]]
+- [[Live Deployment Runbook]]
+- [[OAuth Clients and Scopes]]
+- [[Scope and Tool Matrix]]
+- [[Client Compatibility]]
+- [[Release Checklist]]
+- [[Discovery and RFC Map]]
 - Repository runbook: `docs/agent-ready-howto.md`
 - Release smoke script: `scripts/smoke-agent-interop.sh`
 - AgentReady preflight: `scripts/check-agent-ready.sh`
