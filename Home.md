@@ -11,8 +11,7 @@ The repository contains the Go MCP/OAuth server. The live public setup also depe
 - anonymous: safe public discovery and limited read-only access
 - `content.read`: authenticated read tools
 - `content.write`: content creation and update tools
-- `site.admin`: build, validation, and site operation tools
-- `system.admin`: sensitive system diagnostics
+- `site.admin`: build, validation, and all admin tools (`system.admin` is an alias)
 - `mcp`: deprecated compatibility alias for `content.read` only
 
 The server is intended to be compatible with:
@@ -64,6 +63,7 @@ The current reference config examples live in the repository:
 ## Important Pages
 
 - [[AgentReady Pitfalls]]
+- [[Pitfall invalid scope disguised as 302]]
 - [[Live Deployment Runbook]]
 - [[OAuth Clients and Scopes]]
 - [[Scope and Tool Matrix]]
