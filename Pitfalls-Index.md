@@ -10,7 +10,7 @@ This page groups the known operational pitfalls for `mcp-hugo-server-go`.
 
 ## OAuth and Client Interop
 
-- [[Pitfall invalid scope disguised as 302]]
+- [Pitfall invalid-scope disguised as 302](Pitfall-invalid-scope-disguised-as-302)
 - [[Pitfall OAuth Client Max Scope]]
 - [[Pitfall Redirect URI Exact Matching]]
 - [[Pitfall Claude auth callback vs oauth callback]]

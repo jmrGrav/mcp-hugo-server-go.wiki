@@ -14,6 +14,8 @@ go vet ./...
 staticcheck ./...
 govulncheck ./...
 gitleaks detect --no-banner --redact --source .
+go run ./cmd/check-changelog -version <tag>
+make check-changelog RELEASE_VERSION=<tag>
 go test ./... -coverprofile=coverage.out
 go tool cover -func=coverage.out | tail -n 1
 ```
@@ -47,6 +49,7 @@ Do not tag if:
 
 - secret scans fail;
 - CodeQL has open alerts for the release commit;
+- `CHANGELOG.md` does not contain the release tag;
 - anonymous clients can see write/admin tools;
 - admin clients only see anonymous/read tools;
 - `auth.md` lacks `agent_auth_metadata`;

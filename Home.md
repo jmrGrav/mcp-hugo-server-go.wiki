@@ -65,7 +65,7 @@ The current reference config examples live in the repository:
 - [[AgentReady Pitfalls]]
 - [[Pitfalls Index]]
 - Pitfalls:
-  - [[Pitfall invalid scope disguised as 302]] — 302 redirect hides `invalid_scope` error
+  - [Pitfall invalid-scope disguised as 302](Pitfall-invalid-scope-disguised-as-302) — 302 redirect hides `invalid_scope` error
   - [[Pitfall Claude auth callback vs oauth callback]] — wrong redirect URI path
   - [[Pitfall Redirect URI Exact Matching]] — exact vs wildcard URI rules
   - [[Pitfall OAuth Client Max Scope]] — scope clamping vs rejection

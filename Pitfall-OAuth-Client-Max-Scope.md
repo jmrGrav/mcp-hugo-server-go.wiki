@@ -16,7 +16,7 @@ scope=content.read+content.write+site.admin+system.admin
 
 Before v1.2.10, the server rejected this with `invalid_scope` if the client's registered max was lower (e.g. `site.admin`). This was spec-correct but broke Claude.ai.
 
-See [[Pitfall invalid scope disguised as 302]] for how this manifested as a silent redirect error.
+See [Pitfall invalid-scope disguised as 302](Pitfall-invalid-scope-disguised-as-302) for how this manifested as a silent redirect error.
 
 ---
 
