@@ -29,13 +29,13 @@ Because the redirect goes to Claude.ai's domain, the server never sees the callb
 
 ## Root cause
 
-Claude.ai always requests the full scope list regardless of what the server advertises:
+Claude.ai requested the full historical scope list regardless of what the server advertised:
 
 ```
 scope=content.read+content.write+site.admin+system.admin
 ```
 
-The server's `resolveClientScope` picked `system.admin` (highest rank), compared it against the client's registered max (`site.admin`), and returned `invalid_scope` — which `HandleAuthorize` then sent as a redirect to the client's callback URI with `?error=invalid_scope`.
+Before v1.2.10, the server still treated `system.admin` as a distinct highest rank. `resolveClientScope` picked `system.admin`, compared it against the client's registered max (`site.admin`), and returned `invalid_scope` — which `HandleAuthorize` then sent as a redirect to the client's callback URI with `?error=invalid_scope`.
 
 The client (Claude.ai) received the error, aborted the flow, and showed "Authorization failed". The `/token` endpoint was never called.
 
@@ -89,9 +89,9 @@ if !allowedScope(scope, c.Scope) {
 }
 ```
 
-### 2. Collapse system.admin into site.admin
+### 2. Collapse the former separate admin tier into site.admin
 
-`system.admin` (previously rank 4) is now an alias for `site.admin` (rank 3). The scope hierarchy is:
+`system.admin` is no longer a separate exposed tier. It was collapsed into `site.admin`, and incoming `system.admin` values are normalized to `site.admin`. The active scope hierarchy is:
 
 | Rank | Scope | OAuth |
 |------|-------|-------|

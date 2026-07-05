@@ -53,7 +53,7 @@ These must never be visible or callable anonymously.
 
 ## site.admin
 
-Adds build and site operation tools:
+Adds build, site operation, integrity, and diagnostic tools:
 
 | Tool ID | Title |
 | --- | --- |
@@ -61,14 +61,9 @@ Adds build and site operation tools:
 | `preview_build` | Preview build |
 | `run_post_build_hooks` | Run post-build hooks |
 | `generate_featured_image` | Generate featured image |
-
-## system.admin
-
-Adds sensitive diagnostics:
-
-| Tool ID | Title |
-| --- | --- |
 | `check_sri_versions` | Verify SRI integrity |
+
+`system.admin` is not a separate exposed tier anymore. It is accepted as a legacy alias and normalized to `site.admin`.
 
 ## Required MCP Annotation Rules
 
@@ -84,7 +79,8 @@ Expected smoke behavior:
 
 - anonymous `tools/list`: public read-only tools only.
 - `content.read`: no write/admin tools.
-- `content.write`: write tools visible, no system admin tools.
-- `site.admin`: build/admin tools visible.
+- `content.write`: write tools visible, no admin/integrity tools.
+- `site.admin`: build/admin/integrity tools visible.
 - legacy `mcp`: behaves like `content.read`.
+- legacy `system.admin`: behaves like `site.admin`.
 - direct `tools/call` must enforce authorization even if a client guesses a tool name.

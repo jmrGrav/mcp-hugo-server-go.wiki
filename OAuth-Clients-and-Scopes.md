@@ -10,10 +10,11 @@ The server advertises these canonical scopes:
 content.read
 content.write
 site.admin
-system.admin
 ```
 
 The legacy `mcp` scope is accepted only as a deprecated compatibility alias for `content.read`. It should not be advertised as a recommended scope.
+
+`system.admin` is no longer a separate advertised tier. It is accepted as a compatibility alias and normalizes to `site.admin`.
 
 ## Scope Tiers
 
@@ -22,8 +23,7 @@ The legacy `mcp` scope is accepted only as a deprecated compatibility alias for 
 | anonymous | safe public discovery and limited read-only tools |
 | `content.read` | authenticated read tools |
 | `content.write` | read plus create/update/delete content tools |
-| `site.admin` | read/write plus site build and management tools |
-| `system.admin` | sensitive integrity and diagnostic tools |
+| `site.admin` | read/write plus site build, management, integrity, and diagnostic tools |
 
 ## Host-Local Client Registry
 
