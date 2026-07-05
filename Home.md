@@ -63,7 +63,13 @@ The current reference config examples live in the repository:
 ## Important Pages
 
 - [[AgentReady Pitfalls]]
-- [[Pitfall invalid scope disguised as 302]]
+- Pitfalls:
+  - [[Pitfall invalid scope disguised as 302]] — 302 redirect hides `invalid_scope` error
+  - [[Pitfall Claude auth callback vs oauth callback]] — wrong redirect URI path
+  - [[Pitfall Redirect URI Exact Matching]] — exact vs wildcard URI rules
+  - [[Pitfall OAuth Client Max Scope]] — scope clamping vs rejection
+  - [[Pitfall Anonymous vs Authenticated Server]] — tool boundary between scopes
+  - [[Pitfall openid-configuration 404]] — ChatGPT OIDC probe returns 404 (expected)
 - [[Live Deployment Runbook]]
 - [[OAuth Clients and Scopes]]
 - [[Scope and Tool Matrix]]
