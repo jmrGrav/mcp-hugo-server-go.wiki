@@ -35,7 +35,7 @@ Claude.ai requested the full historical scope list regardless of what the server
 scope=content.read+content.write+site.admin+system.admin
 ```
 
-Before v1.2.10, the server still treated `system.admin` as a distinct highest rank. `resolveClientScope` picked `system.admin`, compared it against the client's registered max (`site.admin`), and returned `invalid_scope` — which `HandleAuthorize` then sent as a redirect to the client's callback URI with `?error=invalid_scope`.
+Before v1.2.10, the server still treated `system.admin` as a separate tier above `site.admin`. `resolveClientScope` picked `system.admin`, compared it against the client's registered max (`site.admin`), and returned `invalid_scope` — which `HandleAuthorize` then sent as a redirect to the client's callback URI with `?error=invalid_scope`.
 
 The client (Claude.ai) received the error, aborted the flow, and showed "Authorization failed". The `/token` endpoint was never called.
 

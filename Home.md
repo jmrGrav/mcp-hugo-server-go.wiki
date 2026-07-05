@@ -63,6 +63,7 @@ The current reference config examples live in the repository:
 ## Important Pages
 
 - [[AgentReady Pitfalls]]
+- [[Pitfalls Index]]
 - Pitfalls:
   - [[Pitfall invalid scope disguised as 302]] — 302 redirect hides `invalid_scope` error
   - [[Pitfall Claude auth callback vs oauth callback]] — wrong redirect URI path
@@ -76,6 +77,9 @@ The current reference config examples live in the repository:
 - [[Client Compatibility]]
 - [[Release Checklist]]
 - [[Discovery and RFC Map]]
+- [[Documentation Source of Truth]]
+- [[Smoke Tests and Live Verification]]
+- [[Security Redaction Checklist]]
 - Repository runbook: `docs/agent-ready-howto.md`
 - Release smoke script: `scripts/smoke-agent-interop.sh`
 - AgentReady preflight: `scripts/check-agent-ready.sh`
