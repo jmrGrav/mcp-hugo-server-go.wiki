@@ -102,6 +102,12 @@ SMOKE_LIVE=1 ./scripts/smoke-agent-interop.sh
 
 For AgentReady releases, also scan `https://www.arleo.eu` on IsItAgentReady and require API/Auth/MCP/Skill Discovery to stay at `7/7`, unless the release explicitly documents why that external score changed.
 
+## Security Proofs
+
+Live tests that demonstrate the security model works as intended:
+
+- [[Security-Proof-Client-Credential-Isolation]] — Using chatgpt-write credentials from Claude.ai is refused: redirect URI mismatch blocks cross-client token theft even when the secret is known.
+
 ## Security Notes
 
 - Never publish OAuth client secrets, bearer tokens, Cloudflare tokens, or private host config containing credentials.
