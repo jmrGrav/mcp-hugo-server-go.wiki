@@ -73,6 +73,26 @@ curl -sk https://mcp.arleo.eu/.well-known/mcp/server-card.json | jq .
 
 If `www.arleo.eu/auth.md` differs from `mcp.arleo.eu/auth.md`, check the Hugo VM static file and rebuild Hugo before changing server code.
 
+## OpenResty Include-Glob Pitfall
+
+On the current host, OpenResty loads `sites-enabled/*` verbatim. A file named
+like a backup, for example `www.arleo.eu.bak-20260713-1659`, is still active if
+it remains inside that directory.
+
+That exact mistake caused the 2026-07-13 public discovery regression:
+
+- the stale backup vhost was still loaded;
+- it reintroduced older `www.arleo.eu` behavior;
+- live checks showed 403 or stale discovery metadata even though the intended
+  config had already been edited.
+
+Operator rule:
+
+- keep inactive backups outside the active include path;
+- run `openresty -t` and read warnings, not just the exit code;
+- treat duplicate `server_name` warnings as production-impacting until proven
+  otherwise.
+
 ## Hugo Static Files
 
 The Hugo VM source of truth for public static discovery files is expected to be under:
@@ -93,6 +113,17 @@ robots.txt
 ```
 
 After editing static files on the Hugo VM, rebuild the site and verify the live URL.
+
+Do not trust the rebuild command blindly. Validate the real file ownership first:
+
+```bash
+ssh hugo-vm 'id hugo-mcp'
+ssh hugo-vm 'stat -c "%U:%G %a %n" /home/jm/hugo-site/static /home/jm/hugo-site/public /var/www/hugo'
+```
+
+If the documented rebuild user cannot write the Hugo output tree, the rebuild
+can fail with an error like `chtimes ... operation not permitted` while the
+public static discovery files remain stale.
 
 ## Cloudflare Cache Pitfall
 

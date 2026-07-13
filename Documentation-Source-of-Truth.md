@@ -17,6 +17,7 @@ Use this page to decide which file should be updated when behavior changes. The 
 | Standards mapping | `docs/rfc-compliance.md` |
 | OAuth client registry example | `docs/oauth-clients.example.yaml` |
 | OpenResty/Nginx/Hugo static examples | `docs/examples/agent-ready/` |
+| Live public recovery notes for `www` / `mcp` discovery | `docs/agent-ready-howto.md` |
 
 ## Wiki Docs
 

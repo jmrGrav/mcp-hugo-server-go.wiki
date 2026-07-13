@@ -60,6 +60,10 @@ The current reference config examples live in the repository:
 - `docs/examples/agent-ready/static/llms.txt`
 - `docs/examples/agent-ready/static/robots.txt`
 
+Operational warning: do not leave backup copies of live OpenResty vhosts inside
+the active `sites-enabled/*` include path. A stale `*.bak` file there is still
+live config, not an inert backup.
+
 ## Important Pages
 
 - [[AgentReady Pitfalls]]

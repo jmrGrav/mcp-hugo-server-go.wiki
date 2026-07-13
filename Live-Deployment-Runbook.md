@@ -73,6 +73,17 @@ Rebuild Hugo static output after editing Hugo static files:
 ssh hugo-vm 'sudo -u hugo-mcp sh -lc "cd /home/jm/hugo-site && hugo --destination /var/www/hugo --cleanDestinationDir"'
 ```
 
+Before relying on that command, validate the real permissions:
+
+```bash
+ssh hugo-vm 'id hugo-mcp'
+ssh hugo-vm 'stat -c "%U:%G %a %n" /home/jm/hugo-site/static /home/jm/hugo-site/public /var/www/hugo'
+```
+
+If rebuild fails with a filesystem error such as `chtimes ... operation not
+permitted`, stop and fix ownership or publish the exact changed static files
+intentionally. Do not report the build as successful.
+
 ## Live Verification
 
 ```bash
@@ -94,3 +105,7 @@ Never print Cloudflare tokens or API responses containing secrets in logs, issue
 ## Common Mistake
 
 Do not debug only the Go process when `www.arleo.eu/auth.md` is wrong. That file can be served by the Hugo static site through OpenResty and Nginx. Check the Hugo VM source file first.
+
+Also do not keep backup vhost files inside the active OpenResty include path.
+`sites-enabled/*` treats `*.bak` files as live configuration if they remain in
+that directory.
