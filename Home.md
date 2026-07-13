@@ -85,6 +85,21 @@ The current reference config examples live in the repository:
 - Release smoke script: `scripts/smoke-agent-interop.sh`
 - AgentReady preflight: `scripts/check-agent-ready.sh`
 
+## Community and Contribution
+
+Repository-level collaboration rules live in:
+
+- `CONTRIBUTING.md`
+- `CODE_OF_CONDUCT.md`
+- `SECURITY.md`
+
+Expected contribution standard:
+
+- one issue or one coherent behavior change at a time;
+- proof-driven review comments;
+- no issue closure without tests, checks, or validated runtime evidence;
+- AI assistance allowed, but never as a substitute for proof.
+
 ## Release Rule
 
 Do not tag or release if any of these fail:

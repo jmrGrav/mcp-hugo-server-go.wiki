@@ -39,6 +39,15 @@ Adds richer authenticated read tools:
 | `validate_front_matter` | Validate front matter |
 | `validate_site` | Validate site |
 
+`get_related_content` is expected to separate:
+
+- `translations`: same content, other language variants
+- `related_pages`: editorially related content
+- `backlinks`: structural incoming links
+- `suggested_links`: editorial link suggestions
+
+Translations should never be mixed into `related_pages` or `suggested_links`.
+
 ## content.write
 
 Adds content mutation tools:
