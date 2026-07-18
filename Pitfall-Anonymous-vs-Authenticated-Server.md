@@ -10,6 +10,28 @@
 > runs exactly **two** MCP server instances. The invariant below is rewritten
 > to match; nothing about the *reasoning* changed, only the mechanism.
 
+> **Correction (2026-07-18, #498).** The claim below that `publicServer` is
+> reachable with "no `Authorization` header at all" is only true when
+> `cfg.OAuth.Enabled == false` (e.g. local dev, or a deployment with OAuth
+> off entirely). **Production runs with OAuth enabled.** In that mode,
+> `internal/server/server.go`'s `/mcp` handler deliberately returns `401` with
+> a `WWW-Authenticate` challenge for **every** request with no `Authorization`
+> header — including ones that would otherwise resolve to the anonymous/read
+> tier — so that OAuth-capable clients (Claude.ai, ChatGPT) discover the auth
+> server and start PKCE instead of silently getting an anonymous tool list
+> (RFC 6750 §3.1 discovery). This is deliberate, working-as-designed
+> behavior, not a bug or a proxy/infra issue — confirmed by reading the
+> handler directly, which carries an explicit comment to this effect.
+>
+> Net effect for an OAuth-enabled deployment (i.e. production): there is no
+> way to get a genuinely bearerless response from `/mcp`. The two-tier
+> `publicServer`/`writeServer` split described below is real and correctly
+> enforces the `read`/`write` boundary **once a caller has a token** — reader
+> access in production is obtained via **self-serve DCR registration + PKCE
+> auth-code flow** (which grants `read`, per #497/#505), not via a bearerless
+> request. See #498 for the live reproduction and the matching discovery-
+> metadata wording problem.
+
 ---
 
 ## The invariant
@@ -18,10 +40,10 @@ The server (`internal/server/server.go`) runs two MCP server instances:
 
 | Instance | Reachable via | Tools registered |
 |----------|---------------|-------------------|
-| `publicServer` | no `Authorization` header, or any header at all | Anonymous tools + the full `read` tool set (ungated since #450 — see below) |
+| `publicServer` | no bearer token, **when OAuth is disabled** (`cfg.OAuth.Enabled == false`); when OAuth is enabled (production), reached only after obtaining a `read`-scope bearer via self-serve DCR + PKCE (see correction above) | Anonymous tools + the full `read` tool set (ungated at the scope-ACL layer since #450 — see below) |
 | `writeServer` | a valid bearer token for a registered OAuth client | Everything on `publicServer` plus every `write`-scoped tool (create/update/delete content, build, admin, diagnostics) |
 
-**Since #450, tools that used to require `content.read` (e.g. `validate_site`, `validate_frontmatter`, `build_agent_context`) are ungated — they are registered on `publicServer` and answer with no `Authorization` header at all.** This is an intentional design decision (full read visibility, including drafts, requires no auth), not a regression — see `docs/mcp-contract.md` §6.12. Only **write** tools require a bearer token.
+**Since #450, tools that used to require `content.read` (e.g. `validate_site`, `validate_frontmatter`, `build_agent_context`) are ungated at the scope-ACL layer** — they are registered on `publicServer` and, once a caller has any valid token (even `read`), answer without needing `write`. This is an intentional design decision (full read visibility, including drafts, requires no elevated scope), not a regression — see `docs/mcp-contract.md` §6.12. Only **write** tools require `write` scope specifically. Whether a bearer token is required *at all* to reach that scope-ACL layer is a separate question, governed by `cfg.OAuth.Enabled` (see correction above) — do not conflate the two.
 
 If a future change reintroduces a restricted "reader" tier that needs `content.read`-only tools hidden from fully anonymous callers, that would require re-adding a third server instance — this page should be updated again if that happens.
 
@@ -43,24 +65,33 @@ If a future change reintroduces a restricted "reader" tier that needs `content.r
 
 Claude.ai labels tools as "Outils en lecture seule" (read-only) based on the tool's `ReadOnlyHint` annotation — whether the tool modifies data. This is Claude.ai's own approval model and has nothing to do with OAuth scope.
 
-Since #450, every read-only tool (`ReadOnlyHint=true`) is also fully ungated — the historical distinction ("read-only but still requires an OAuth token") that used to apply to tools like `validate_site`/`validate_frontmatter` no longer exists. They appear under "Outils en lecture seule" in Claude.ai for the same reason (their `ReadOnlyHint`), and they are also public with no auth at all.
+Since #450, every read-only tool (`ReadOnlyHint=true`) requires no more than `read` scope at the ACL layer — the historical distinction ("read-only but still requires `content.read`/`write`") no longer exists. They appear under "Outils en lecture seule" in Claude.ai for the same reason (their `ReadOnlyHint`). **This does not mean they're reachable with zero bearer token in production** — see the correction at the top of this page; a `read`-scope token (from self-serve DCR) is still required whenever `cfg.OAuth.Enabled == true`.
 
 ---
 
 ## Diagnosis
 
-To verify the current tool set from the command line:
+To verify the current tool set from the command line against a production (OAuth-enabled) deployment:
 
 ```bash
-# No Authorization header at all → should see the full read tool set
-# (including validate_site, build_agent_context, etc. — ungated since #450)
+# No Authorization header → 401 challenge in production (OAuth enabled by design, see
+# correction above), NOT the anonymous tool list. This is expected, not a bug.
+curl -isk https://mcp.arleo.eu/mcp \
+  -H "Content-Type: application/json" -H "Accept: application/json, text/event-stream" \
+  -d '{"jsonrpc":"2.0","id":1,"method":"tools/list"}'
+
+# A read-scope token (obtain via self-serve DCR + PKCE, or #498's reproduction) → should
+# see the full read tool set (including validate_site, build_agent_context, etc.)
 curl -s https://mcp.arleo.eu/mcp \
-  -H "Content-Type: application/json" \
+  -H "Authorization: Bearer $READ_TOKEN" \
+  -H "Content-Type: application/json" -H "Accept: application/json, text/event-stream" \
   -d '{"jsonrpc":"2.0","id":1,"method":"tools/list"}' | jq '[.result.tools[].name]'
 
 # With a write-scoped token → should additionally see create_page/build_site/etc.
 curl -s https://mcp.arleo.eu/mcp \
   -H "Authorization: Bearer $WRITE_TOKEN" \
-  -H "Content-Type: application/json" \
+  -H "Content-Type: application/json" -H "Accept: application/json, text/event-stream" \
   -d '{"jsonrpc":"2.0","id":1,"method":"tools/list"}' | jq '[.result.tools[].name]'
 ```
+
+If you need to test the true bearerless invariant described in "The invariant" table above (no `Authorization` header at all resolving to the anonymous+read tool set), that only happens with `cfg.OAuth.Enabled: false` — e.g. a local build with OAuth off. `internal/server/server_test.go`'s `TestAnonymousServerExposesReadTools` uses exactly that config; it is not a live-production reproduction.
