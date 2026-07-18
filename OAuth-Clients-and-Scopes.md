@@ -4,26 +4,24 @@ This page summarizes how OAuth client configuration should work for Claude, Chat
 
 ## Canonical Scopes
 
-The server advertises these canonical scopes:
+Since #450, the server advertises exactly two canonical scopes:
 
 ```text
-content.read
-content.write
-site.admin
+read
+write
 ```
 
-The legacy `mcp` scope is accepted only as a deprecated compatibility alias for `content.read`. It should not be advertised as a recommended scope.
+`write` implies `read` — there is no longer a separate admin/build tier; every tool that used to require `site.admin` now just requires `write`.
 
-`system.admin` is no longer a separate advertised tier. It is accepted as a compatibility alias and normalizes to `site.admin`.
+Every scope string from the older four-tier model (`content.read`, `content.write`, `site.admin`, `system.admin`) and a few other historical aliases (`mcp`, `reader`, `admin`, `system_admin`, `siteadmin`) are still accepted, but purely as compatibility aliases that normalize to `read` or `write` — none of them are advertised as a recommended or distinct scope anymore. See [[Scope and Tool Matrix]] and `docs/mcp-contract.md` §6.12 for the exact alias table.
 
 ## Scope Tiers
 
 | Tier | Meaning |
 | --- | --- |
-| anonymous | safe public discovery and limited read-only tools |
-| `content.read` | authenticated read tools |
-| `content.write` | read plus create/update/delete content tools |
-| `site.admin` | read/write plus site build, management, integrity, and diagnostic tools |
+| anonymous | safe public discovery and limited read-only tools, no auth at all |
+| `read` | ungated (no client secret needed) — full read surface, including drafts; every Anonymous tool plus all richer read tools |
+| `write` | requires a registered OAuth client (secret + `oauth-clients.yaml` entry) — full `read` surface plus create/update/delete content, build/site-ops, and integrity/diagnostic tools |
 
 ## Host-Local Client Registry
 

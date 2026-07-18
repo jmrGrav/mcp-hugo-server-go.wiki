@@ -6,10 +6,13 @@ This page tracks client-facing expectations. Treat live client behavior as drift
 
 | Client | Expected behavior |
 | --- | --- |
-| Claude.ai custom connector | OAuth + MCP discovery; admin connector should see admin tools after authenticated reconnect |
+| Claude.ai custom connector | OAuth + MCP discovery; a client with the `write` scope should see the full write/build/admin tool set after authenticated reconnect |
 | Claude Desktop | Connects to `https://mcp.arleo.eu/mcp` with MCP-compatible discovery |
 | ChatGPT custom connector | OAuth flow and scoped tool access |
+| Le Chat custom connector | OAuth flow and scoped tool access, same 2-scope (`read`/`write`) model as the other clients |
 | MCP Inspector | Anonymous read-only MCP inspection |
+
+Since #450 there is no separate "admin" scope — a client either has `read` (auto-registered, no secret) or `write` (registered client, implies `read` plus every build/admin/diagnostic tool). See [[Scope and Tool Matrix]].
 
 ## URLs to Configure
 

@@ -35,22 +35,23 @@ Use this page to decide which file should be updated when behavior changes. The 
 
 ## Current Scope Model
 
-Canonical advertised scopes:
+Since #450, canonical advertised scopes:
 
 ```text
-content.read
-content.write
-site.admin
+read
+write
 ```
 
-Compatibility aliases:
+`write` implies `read`, plus every tool that used to require a separate `site.admin` tier. `read` is fully ungated — no client secret needed, and it includes tools that used to require `content.read` (e.g. `validate_site`, `build_agent_context`) — see [[Pitfall Anonymous vs Authenticated Server]].
+
+Compatibility aliases (all older scope strings normalize to one of the two above):
 
 ```text
-mcp          -> content.read
-system.admin -> site.admin
+content.read, reader, mcp                                  -> read
+content.write, site.admin, system.admin, admin, and others  -> write
 ```
 
-Do not reintroduce `system.admin` as an advertised canonical scope unless the code, tests, discovery metadata, README, wiki, and release notes are all updated intentionally.
+See `docs/mcp-contract.md` §6.12 for the exact alias table. Do not reintroduce a third canonical scope (e.g. a restricted "reader" tier, or a separate admin tier) unless the code, tests, discovery metadata, README, wiki, and release notes are all updated intentionally.
 
 ## Update Checklist
 

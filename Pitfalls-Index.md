@@ -21,22 +21,16 @@ This page groups the known operational pitfalls for `mcp-hugo-server-go`.
 
 ## Current Scope Rule
 
-Canonical advertised scopes:
+Since #450, the server enforces exactly **two** canonical scopes:
 
 ```text
-content.read
-content.write
-site.admin
+read
+write
 ```
 
-Compatibility aliases:
+`write` implies `read`, plus every tool that used to require a separate `site.admin` tier. Every other historical scope string (`content.read`, `content.write`, `site.admin`, `system.admin`, `mcp`, `reader`, `admin`, and more) is accepted only as a compatibility alias for one of the two — see [[Scope and Tool Matrix]] and `docs/mcp-contract.md` §6.12 for the full alias table.
 
-```text
-mcp          -> content.read
-system.admin -> site.admin
-```
-
-If a page describes `system.admin` as an active standalone tier, treat that as stale documentation and fix it.
+If a page describes `content.read`/`content.write`/`site.admin`/`system.admin` as active standalone tiers (rather than legacy aliases), treat that as stale documentation and fix it.
 
 ## Before Adding a New Pitfall
 

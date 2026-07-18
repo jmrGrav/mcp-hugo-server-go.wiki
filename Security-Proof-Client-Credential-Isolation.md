@@ -3,6 +3,8 @@
 **Category:** Security  
 **Verified:** 2026-07-05, live test on mcp.arleo.eu
 
+> **Terminology note (#450, later):** this proof uses the pre-#450 scope names (`content.write`, `site.admin`, `content.read`) that were canonical at verification time. The security property demonstrated — redirect URI isolation blocks cross-client credential reuse regardless of scope — is unaffected by the later collapse to the 2-scope `read`/`write` model; only the scope *names* below are historical. See [[OAuth Clients and Scopes]] for the current model.
+
 ---
 
 ## What was tested

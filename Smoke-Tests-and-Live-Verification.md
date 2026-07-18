@@ -49,8 +49,10 @@ curl -sk https://www.arleo.eu/auth.md | grep -E 'agent_auth_metadata|identity_as
 Do not treat HTTP 302 as success by itself. Inspect the `Location` header:
 
 ```bash
-curl -skI "https://mcp.arleo.eu/authorize?response_type=code&client_id=CLIENT_ID&redirect_uri=REDIRECT_URI&scope=content.read+content.write+site.admin&state=test&code_challenge=CHALLENGE&code_challenge_method=S256"
+curl -skI "https://mcp.arleo.eu/authorize?response_type=code&client_id=CLIENT_ID&redirect_uri=REDIRECT_URI&scope=write&state=test&code_challenge=CHALLENGE&code_challenge_method=S256"
 ```
+
+(`scope=content.read+content.write+site.admin` still works too — accepted as legacy compatibility aliases, all normalizing to `write` since #450 — but `scope=write` is the canonical form to use going forward.)
 
 Success redirects with:
 
@@ -71,18 +73,18 @@ Do not paste real authorization codes or bearer tokens into issues, wiki pages, 
 After reconnecting Claude.ai:
 
 - The connector should complete OAuth without `invalid_scope`.
-- Read-only UX labels in Claude.ai do not mean anonymous access.
-- Admin connector should see more than the anonymous tool set.
-- `Verify SRI integrity` belongs to `site.admin`.
-- `Validate site` and `Validate front matter` belong to authenticated read access, not anonymous access.
+- Read-only UX labels in Claude.ai do not mean anonymous access — but since #450, most read-only tools genuinely *are* anonymous now (see below).
+- A `write`-scoped connector should see the full write/build/admin tool set beyond the read surface.
+- `Verify SRI integrity` requires `write`.
+- `Validate site` and `Validate front matter` are ungated since #450 — they appear even with **no** `Authorization` header at all, not just for authenticated callers. If a smoke run shows them missing from an anonymous `tools/list`, that's a regression of #450, not expected behavior.
 
 ## ChatGPT Check
 
 After reconnecting ChatGPT:
 
 - The redirect URI must be accepted only if it matches the configured HTTPS host/path policy.
-- Unknown redirect hosts must not get write/admin scopes.
-- `content.write` clients should see write tools but not admin-only tools.
+- Unknown redirect hosts must not get the `write` scope.
+- A `write`-scoped client should see write/build tools; only a registered client with `write` gets them at all.
 
 ## Cache and Proxy Check
 

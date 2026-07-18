@@ -2,77 +2,27 @@
 
 Tool IDs are stable API identifiers. Client-facing UX should be improved through `title`, `description`, and MCP annotations, not by renaming stable IDs.
 
-The authoritative inventory is `docs/tools.md` in the repository. This wiki page is a quick operator view.
+The authoritative, up-to-date inventory is `docs/tools.md` in the repository — this wiki page intentionally does not duplicate the full tool list anymore (it drifted out of sync with reality before, see below) and instead summarizes the current scope model and points there.
 
-## Anonymous
+## Current scope model: 2 tiers (since #450)
 
-Anonymous access must stay limited to safe public read-only tools:
+As of #450, the server enforces exactly **two** internal scopes, `read` and `write` — the older four-tier model (`content.read`/`content.write`/`site.admin`, described further down as a **historical note only**) no longer exists in the running server.
 
-| Tool ID | Title |
-| --- | --- |
-| `list_pages` | Browse pages |
-| `get_page` | Read page |
-| `search_pages` | Search content |
-| `get_recent_posts` | Read recent posts |
-| `list_tags` | Browse tags |
-| `list_categories` | Browse categories |
-| `get_sitemap` | Read sitemap |
-| `get_feed` | Read feed |
-| `get_site_information` | Read site metadata |
+- **Anonymous** (no auth at all): 9 public read-only tools (`list_pages`, `get_page`, `search_pages`, `get_recent_posts`, `list_tags`, `list_categories`, `get_sitemap`, `get_feed`, `get_site_information`).
+- **`read`**: ungated, no scope required at all — auto-registered/self-service, no client secret needed. Includes every Anonymous tool plus all richer read tools (`get_page_for_edit`, `get_related_content`, `search_content`, `get_site_health`, `diff_page`, `inspect_rendered`, `validate_site`, etc. — see `docs/tools.md` for the full current list). This tier grants full source visibility, including drafts — there is no longer a separate restricted "reader" profile.
+- **`write`**: requires a registered OAuth client (secret + entry in `oauth-clients.yaml`). Implies `read` plus everything that used to require a separate `site.admin` tier, with no exceptions — mutation tools (`create_page`/`update_page`/`delete_page`/`upload_page_asset`/`delete_page_asset`), build/site-ops tools (`build_site`, `preview_build`, `create_preview`, `run_post_build_hooks`), and diagnostics (`get_runtime_status`, `get_theme_status`, `verify_publication`, `check_sri_versions`) are all under this single tier now.
 
-## content.read
+Legacy scope strings from the old model (`content.read`, `content.write`, `site.admin`, `system.admin`, `mcp`, `reader`, `admin`, and others) are still accepted as compatibility aliases and normalize to `read` or `write` — see `docs/mcp-contract.md` §6.12 for the exact alias table. They are not advertised as canonical tiers anymore.
 
-Adds richer authenticated read tools:
-
-| Tool ID | Title |
-| --- | --- |
-| `get_full_page_markdown` | Get full page Markdown |
-| `get_page_frontmatter` | Get page frontmatter |
-| `get_related_content` | Get related content |
-| `build_agent_context` | Build agent context |
-| `export_agent_context` | Export agent context |
-| `search_content` | Search content |
-| `explain_site_structure` | Explain site structure |
-| `get_site_health` | Get site health |
-| `get_broken_links` | Get broken links |
-| `diff_page` | Diff page |
-| `validate_front_matter` | Validate front matter |
-| `validate_site` | Validate site |
-
-`get_related_content` is expected to separate:
+`get_related_content` still separates:
 
 - `translations`: same content, other language variants
 - `related_pages`: editorially related content
 - `backlinks`: structural incoming links
 - `suggested_links`: editorial link suggestions
+- `impact` (opt-in via `include: ["impact"]`, #434): taxonomy-orphan check, sitemap/feed presence, redirect aliases — a pre-mutation impact summary
 
 Translations should never be mixed into `related_pages` or `suggested_links`.
-
-## content.write
-
-Adds content mutation tools:
-
-| Tool ID | Title |
-| --- | --- |
-| `create_page` | Publish page |
-| `update_page` | Update page |
-| `delete_page` | Delete page |
-
-These must never be visible or callable anonymously.
-
-## site.admin
-
-Adds build, site operation, integrity, and diagnostic tools:
-
-| Tool ID | Title |
-| --- | --- |
-| `build_site` | Build website |
-| `preview_build` | Preview build |
-| `run_post_build_hooks` | Run post-build hooks |
-| `generate_featured_image` | Generate featured image |
-| `check_sri_versions` | Verify SRI integrity |
-
-`system.admin` is not a separate exposed tier anymore. It is accepted as a legacy alias and normalized to `site.admin`.
 
 ## Required MCP Annotation Rules
 
@@ -87,9 +37,12 @@ Adds build, site operation, integrity, and diagnostic tools:
 Expected smoke behavior:
 
 - anonymous `tools/list`: public read-only tools only.
-- `content.read`: no write/admin tools.
-- `content.write`: write tools visible, no admin/integrity tools.
-- `site.admin`: build/admin/integrity tools visible.
-- legacy `mcp`: behaves like `content.read`.
-- legacy `system.admin`: behaves like `site.admin`.
+- `read` (no scope required): full read surface, no write/admin tools.
+- `write`: full read surface plus every mutation/build/admin/diagnostic tool.
+- legacy scope aliases (`mcp`, `content.read`, `reader`, etc.): behave like `read`.
+- legacy scope aliases (`content.write`, `site.admin`, `system.admin`, `admin`, etc.): behave like `write`.
 - direct `tools/call` must enforce authorization even if a client guesses a tool name.
+
+## Historical note: the pre-#450 four-tier model
+
+Before #450, this page (and the running server) distinguished four tiers: Anonymous, `content.read`, `content.write`, `site.admin`. That model is gone from the live server — kept here only so old links/discussions referencing "content.read" or "site.admin" as if they were still separately enforced aren't misread as current behavior. If you find another wiki page still describing the four-tier model as active, it's stale; fix it the same way this page was fixed.

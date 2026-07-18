@@ -6,13 +6,13 @@ The repository contains the Go MCP/OAuth server. The live public setup also depe
 
 ## What This Repository Is For
 
-`mcp-hugo-server-go` exposes a Hugo site through the Model Context Protocol with strict scope separation:
+`mcp-hugo-server-go` exposes a Hugo site through the Model Context Protocol with strict scope separation. Since #450, there are exactly two internal scopes:
 
-- anonymous: safe public discovery and limited read-only access
-- `content.read`: authenticated read tools
-- `content.write`: content creation and update tools
-- `site.admin`: build, validation, and all admin tools (`system.admin` is an alias)
-- `mcp`: deprecated compatibility alias for `content.read` only
+- anonymous: safe public discovery and limited read-only access, no auth at all
+- `read`: ungated (no client secret needed) — full authenticated read tool set, including drafts
+- `write`: requires a registered OAuth client — implies `read` plus content creation/update/delete, build, validation, and every tool that used to require a separate admin tier
+
+Older scope strings (`content.read`, `content.write`, `site.admin`, `system.admin`, `mcp`, and others) are accepted only as compatibility aliases for `read`/`write` — see [[Scope and Tool Matrix]] for the full alias table.
 
 The server is intended to be compatible with:
 
