@@ -125,6 +125,36 @@ If the documented rebuild user cannot write the Hugo output tree, the rebuild
 can fail with an error like `chtimes ... operation not permitted` while the
 public static discovery files remain stale.
 
+### A second, distinct cause of the same error (#521, confirmed 2026-07-18)
+
+The check above assumes the manual `sudo -u hugo-mcp` rebuild path. The MCP
+server's own **`build_site` tool** runs Hugo as a *different* system user —
+the systemd unit's own `User=mcp-hugo-server-go`/`Group=mcp-hugo-server-go` —
+not `hugo-mcp`. `build_site` can fail with the exact same
+`chtimes <site_root>/public/<file>: operation not permitted` error even when
+`ReadWritePaths` in the unit file is already correct, if any **individual
+file** inside `site_root/public` has drifted to be owned by a different local
+user (observed: `hugo-mcp`) than the service account. `chtimes` (used to
+preserve mtimes when Hugo copies static files) requires the calling process
+to actually **own** the destination file — write permission on the
+containing directory is not sufficient, unlike a normal write. The tool's own
+error `suggestion` field points at `ReadWritePaths`, which is misleading for
+this specific cause and can cost real diagnosis time.
+
+Diagnose and fix directly:
+
+```bash
+ssh hugo-vm "systemctl show -p User --value mcp-hugo-server-go"
+ssh hugo-vm "find /home/jm/hugo-site/public -not -user mcp-hugo-server-go -exec ls -la {} \;"
+# Fix each mismatched file:
+ssh hugo-vm "sudo chown mcp-hugo-server-go:mcp-hugo-server-go <file>"
+```
+
+Do not chown the whole `public/` tree blindly — confirm each mismatched file
+individually first; a bulk `chown -R` on a directory Hugo also serves live
+traffic from is a heavier-handed change than necessary for what is normally
+one or two drifted files.
+
 ## Cloudflare Cache Pitfall
 
 AgentReady-facing files can be cached at the edge. If live curl output does not match the VM source after a rebuild, purge only the affected URLs.

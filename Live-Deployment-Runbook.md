@@ -84,6 +84,12 @@ If rebuild fails with a filesystem error such as `chtimes ... operation not
 permitted`, stop and fix ownership or publish the exact changed static files
 intentionally. Do not report the build as successful.
 
+This can also happen through the MCP server's own `build_site` tool, running
+as a different system user (`mcp-hugo-server-go`, not `hugo-mcp`) — see
+[[AgentReady Pitfalls]] § "A second, distinct cause of the same error" (#521)
+for that specific diagnosis path, which is not fixed by the `ReadWritePaths`
+check the tool's own error message suggests.
+
 ## Live Verification
 
 ```bash

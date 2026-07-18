@@ -76,7 +76,24 @@ A client cannot claim another client's scope by using the other client's credent
 |--------|--------------------------|-------|
 | `claude-admin` | `claude.ai` | `site.admin` |
 | `chatgpt-write` | `chatgpt.com` | `content.write` |
-| Dynamic (DCR) | Inherits from matching pre-registered client, else `content.read` | `content.read` (or inherited) |
+| Dynamic (DCR) | Any (public, self-registered) | always `read` — never inherited (#497, #505) |
+
+> **Correction (2026-07-18, #497/#505).** The "inherits from matching
+> pre-registered client" row above described the actual behavior at
+> verification time, but that behavior was a P0 privilege-escalation
+> vulnerability, not a safe design: a public DCR client (no secret, no proof
+> of redirect-URI ownership) could obtain a real `write` token merely by
+> registering with a redirect URI that textually matched a privileged
+> pre-registered client's callback (e.g. `claude-admin`'s or
+> `chatgpt-write`'s) — because `/authorize` is a plain HTTP endpoint and a
+> caller invoking it directly reads the redirect `Location` header itself,
+> regardless of whether it actually controls that domain. Fixed in #505:
+> every DCR-created client now always gets `read`, regardless of redirect
+> URI overlap with a privileged client. `write` is only obtainable by
+> authenticating directly with a pre-registered client's own secret, which
+> the redirect-URI-isolation property this page demonstrates still protects
+> correctly. Verified live: registering with Claude.ai's exact redirect URI
+> now returns `scope: "read"`, not `write`.
 
 A Claude.ai session can only ever receive tokens via `claude.ai` callbacks.  
 A ChatGPT session can only ever receive tokens via `chatgpt.com` callbacks.  

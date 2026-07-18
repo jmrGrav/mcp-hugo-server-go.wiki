@@ -8,9 +8,17 @@ The repository contains the Go MCP/OAuth server. The live public setup also depe
 
 `mcp-hugo-server-go` exposes a Hugo site through the Model Context Protocol with strict scope separation. Since #450, there are exactly two internal scopes:
 
-- anonymous: safe public discovery and limited read-only access, no auth at all
-- `read`: ungated (no client secret needed) — full authenticated read tool set, including drafts
+- anonymous: safe public discovery only (`.well-known/*`, `auth.md`, server card) — genuinely no auth required for these
+- `read`: full read tool set, including drafts — no client secret needed, obtained via self-serve OAuth registration; **not** the same as "no auth at all" on production (see correction below)
 - `write`: requires a registered OAuth client — implies `read` plus content creation/update/delete, build, validation, and every tool that used to require a separate admin tier
+
+> **Correction (2026-07-18, #498).** With OAuth enabled — production's actual
+> config — `/mcp` challenges every request with no `Authorization` header at
+> all, by deliberate design (RFC 6750 discovery), even for what would resolve
+> to the anonymous/`read` tier. There is no genuinely bearerless path to any
+> tool on `/mcp` in production; `read` is obtained via self-serve DCR + PKCE,
+> not zero-auth access. See [[Pitfall Anonymous vs Authenticated Server]] for
+> the full correction and live reproduction.
 
 Older scope strings (`content.read`, `content.write`, `site.admin`, `system.admin`, `mcp`, and others) are accepted only as compatibility aliases for `read`/`write` — see [[Scope and Tool Matrix]] for the full alias table.
 

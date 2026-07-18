@@ -19,9 +19,16 @@ Every scope string from the older four-tier model (`content.read`, `content.writ
 
 | Tier | Meaning |
 | --- | --- |
-| anonymous | safe public discovery and limited read-only tools, no auth at all |
-| `read` | ungated (no client secret needed) — full read surface, including drafts; every Anonymous tool plus all richer read tools |
+| anonymous | safe public discovery and limited read-only tools, no scope required at the ACL layer |
+| `read` | no scope required beyond holding any valid token (no client secret needed to obtain one) — full read surface, including drafts; every Anonymous tool plus all richer read tools |
 | `write` | requires a registered OAuth client (secret + `oauth-clients.yaml` entry) — full `read` surface plus create/update/delete content, build/site-ops, and integrity/diagnostic tools |
+
+> **Correction (2026-07-18, #498).** "No auth at all" in the table above
+> describes the tool-scope ACL, not whether `/mcp` itself requires a bearer
+> token. Production runs with OAuth enabled, and every `/mcp` request without
+> one gets a `401` challenge regardless of tool tier — see
+> [[Pitfall Anonymous vs Authenticated Server]]. `read` is obtained via
+> self-serve DCR + PKCE, not a bearerless request.
 
 ## Host-Local Client Registry
 
