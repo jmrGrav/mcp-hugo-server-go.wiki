@@ -4,6 +4,8 @@ This wiki is the operational notebook for `mcp-hugo-server-go`, the canonical un
 
 The repository contains the Go MCP/OAuth server. The live public setup also depends on the Hugo VM, OpenResty vhosts, and static discovery files served by `www.arleo.eu`.
 
+Most of this wiki documents that shared, OAuth-backed deployment. Since #782 the same binary also ships as a standalone local install — `npx @jmrgrav/mcp-hugo-server-go`, a direct GitHub Releases download, or a `.mcpb` Claude Desktop extension — for anyone managing their own Hugo site who doesn't want to run a shared server at all. See [[Installation Guide]] for both paths side by side.
+
 ## What This Repository Is For
 
 `mcp-hugo-server-go` exposes a Hugo site through the Model Context Protocol with strict scope separation. Since #450, there are exactly two internal scopes:

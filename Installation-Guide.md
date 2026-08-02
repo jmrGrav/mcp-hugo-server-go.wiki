@@ -7,7 +7,7 @@
 | Who it's for | Multi-user / shared instance (this project's own `mcp.arleo.eu`) | One person editing their own Hugo site |
 | Auth | OAuth 2.1, `read`/`write` scopes | None — stdio's whole premise is a trusted local single-user process |
 | Setup cost | Reverse proxy, TLS cert, OAuth client registration | Download a binary (or `npx`), point it at your site |
-| Install methods | Self-hosted only | `npx`, npm global install, or a `.mcpb` desktop extension (planned, not yet published) |
+| Install methods | Self-hosted only | `npx`, npm global install, or a `.mcpb` desktop extension (download from GitHub Releases; Directory listing submitted, pending review) |
 
 Both modes are documented in the main repository README's [`## Installation`](https://github.com/jmrGrav/mcp-hugo-server-go#installation) and [`## Privacy policy`](https://github.com/jmrGrav/mcp-hugo-server-go#privacy-policy) sections — this page goes one level deeper operationally, and covers the same two production configs referenced elsewhere in this wiki ([[Live Deployment Runbook]], [[OAuth Clients and Scopes]]).
 
@@ -55,7 +55,11 @@ Download the release asset matching your OS/arch from [GitHub Releases](https://
 
 ### Option C — MCPB desktop extension
 
-Planned but **not yet published** to the Claude Connectors Directory. The manifest (`manifest.json` in the repository root) is drafted and tested (`manifest_test.go`), including a 512×512 icon, but packing/submission hasn't happened yet — see the tracking issue for current status.
+1. Download the `.mcpb` file attached to the [latest release](https://github.com/jmrGrav/mcp-hugo-server-go/releases/latest) (built and attached automatically as part of the release pipeline, using `.mcpbignore` at the repo root to keep it scoped to just the manifest, icon, and the two platform binaries — not the whole repo).
+2. Double-click it, or in Claude Desktop: Settings → Extensions → drag the file in.
+3. Claude Desktop prompts for the same `user_config` fields as the env-var path above (`site_root`/`hugo_root`/`content_root`/`site_url`/`site_name`).
+
+It's unsigned — `mcpb sign --self-signed` is currently broken in the upstream CLI (confirmed by direct testing: reports success but writes nothing to the file), so Claude Desktop will show an "unverified publisher" warning during install. That's expected, not a sign of a broken bundle. Submitted to the Claude Connectors Directory for review (Phase 5); not yet listed there, but fully installable manually via the steps above in the meantime.
 
 ### Verifying it works
 

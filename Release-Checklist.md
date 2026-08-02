@@ -69,6 +69,14 @@ curl -sk https://mcp.arleo.eu/.well-known/oauth-protected-resource | jq .
 curl -sk https://mcp.arleo.eu/.well-known/mcp/server-card.json | jq .
 ```
 
+## Distribution Channels (npm / MCPB)
+
+Since #782, a release is more than the production HTTP deploy above — see [[Installation Guide]] for the end-user-facing side of this.
+
+- **GitHub Release binaries + `.mcpb` bundle**: fully automatic as part of `release.yml` — GoReleaser cross-compiles `darwin`/`linux`/`windows` binaries and attaches them, then a follow-up step packs and attaches a `.mcpb` bundle (using `.mcpbignore` at the repo root to keep it scoped correctly). Nothing to trigger separately.
+- **npm (`@jmrgrav/mcp-hugo-server-go`) + its GitHub Packages mirror**: **not automatic, deliberately** — run `publish-npm.yml` manually (`gh workflow run publish-npm.yml -f version=vX.Y.Z`) after confirming the release's binaries actually landed (`gh release view vX.Y.Z --json assets`). The workflow itself re-verifies this and refuses to publish if any binary is missing, but check first anyway. Requires the `NPM_TOKEN` repo secret (an npm Automation token) to already be configured.
+- Keep `manifest.json`'s and `npm/package.json`'s `version` fields in sync with each release tag alongside the `CHANGELOG.md` bump — `release.yml`'s `.mcpb`-packing step also patches `manifest.json`'s version as a safety net, but `npm/package.json` is not auto-patched, since `publish-npm.yml` refuses to publish if it doesn't already match the requested version.
+
 ## Documentation Updates
 
 When a release changes public discovery, OAuth behavior, scopes, or tool exposure, update:
