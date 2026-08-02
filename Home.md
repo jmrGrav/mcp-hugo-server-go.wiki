@@ -74,6 +74,7 @@ live config, not an inert backup.
 
 ## Important Pages
 
+- [[Installation Guide]] — how to run either transport mode: remote HTTP+OAuth (this project's own arleo.eu config) or local stdio via `npx`/npm/direct binary
 - [[AgentReady Pitfalls]]
 - [[Pitfalls Index]]
 - Pitfalls:
