@@ -64,6 +64,8 @@ Each client in `oauth-clients.yaml` has a `scope` field that is its **ceiling**.
   scope: content.write   # ceiling; any wider request is clamped here
 ```
 
+> **Terminology note (#450, later):** `site.admin`/`content.write` above were canonical at the time of this v1.2.10 fix. Since #450 the server enforces exactly two canonical scopes, `read` and `write` — these older strings still work as compatibility aliases (normalizing to `write`), but a client's `scope:` ceiling should be configured as `read` or `write` today. See [[OAuth Clients and Scopes]] for current examples.
+
 ---
 
 ## Lesson

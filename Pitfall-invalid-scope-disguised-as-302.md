@@ -91,7 +91,7 @@ if !allowedScope(scope, c.Scope) {
 
 ### 2. Collapse the former separate admin tier into site.admin
 
-`system.admin` is no longer a separate exposed tier. It was collapsed into `site.admin`, and incoming `system.admin` values are normalized to `site.admin`. The active scope hierarchy is:
+`system.admin` is no longer a separate exposed tier. It was collapsed into `site.admin`, and incoming `system.admin` values are normalized to `site.admin`. At the time of this fix (v1.2.10), the active scope hierarchy was:
 
 | Rank | Scope | OAuth |
 |------|-------|-------|
@@ -99,6 +99,8 @@ if !allowedScope(scope, c.Scope) {
 | 1 | `content.read` | required |
 | 2 | `content.write` | required |
 | 3 | `site.admin` | required |
+
+> **Terminology note (#450, later):** this table describes the pre-#450 four-tier model, current at the time this pitfall was fixed. Since #450 the server enforces exactly two canonical scopes, `read` and `write` (`write` implies `read`, folding in everything `site.admin` used to gate) — `content.read`/`content.write`/`site.admin`/`system.admin` are all now compatibility aliases only, not active tiers. See [[OAuth Clients and Scopes]] and [[Scope and Tool Matrix]] for the current model.
 
 ---
 
