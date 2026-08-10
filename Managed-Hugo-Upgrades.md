@@ -144,7 +144,13 @@ build_site         # confirm the new binary actually builds
 If anything looks wrong after restart, `rollback_hugo(dry_run=false)` then
 restart again — the previous binary's checksum is re-verified before the
 symlink is restored, so a tampered or missing previous binary fails closed
-rather than silently reactivating something unverified.
+rather than silently reactivating something unverified. Then run `build_site`
+again: the on-disk public output was rendered by whichever binary was active
+at the last build, so after a rollback+restart it's still stale until you
+rebuild. Skipping this step is exactly what left hugo-vm reporting
+`get_site_health` → `status: degraded`, `missing_public_pages: 40` for a
+period during this feature's own live test — the content and rollback were
+fine, the public tree just hadn't been rebuilt yet.
 
 ## Common Mistake
 
