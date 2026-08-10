@@ -27,6 +27,7 @@ Use this page to decide which file should be updated when behavior changes. The 
 | AgentReady breakages and fixes | [[AgentReady Pitfalls]] |
 | OAuth scope pitfalls | [[Pitfall invalid scope disguised as 302]] |
 | Live topology and deploy verification | [[Live Deployment Runbook]] |
+| Managed Hugo upgrade runbook (live config) | [[Managed Hugo Upgrades]] |
 | OAuth clients and aliases | [[OAuth Clients and Scopes]] |
 | Quick tool scope matrix | [[Scope and Tool Matrix]] |
 | Client behavior notes | [[Client Compatibility]] |

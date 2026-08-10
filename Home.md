@@ -88,6 +88,7 @@ live config, not an inert backup.
   - [[Pitfall openid-configuration 404]] — ChatGPT OIDC probe returns 404 (expected)
   - [[Pitfall Release Tag Drift]] — release tag points behind verified main
 - [[Live Deployment Runbook]]
+- [[Managed Hugo Upgrades]]
 - [[OAuth Clients and Scopes]]
 - [[Scope and Tool Matrix]]
 - [[Client Compatibility]]
