@@ -1,17 +1,26 @@
 # Managed Hugo Upgrades
 
 Since #980/#990 (v1.8.3), the server can optionally stage, activate, and roll
-back official Hugo releases through four tools: `get_hugo_update`,
-`stage_hugo_upgrade`, `activate_hugo`, `rollback_hugo`. This page is the
-runbook for the actual `arleo.eu` deployment — for the full config reference
-see `docs/operator-guide.md` § "Managed Hugo Upgrade Configuration" (that
-table is the source of truth for field meanings; this page is not a copy of
-it, see [[Documentation Source of Truth]]).
+back official Hugo releases through five tools: `get_hugo_update`,
+`bootstrap_hugo`, `stage_hugo_upgrade`, `activate_hugo`, `rollback_hugo`. This
+page is the runbook for the actual `arleo.eu` deployment — for the full
+config reference see `docs/operator-guide.md` § "Managed Hugo Upgrade
+Configuration" (that table is the source of truth for field meanings; this
+page is not a copy of it, see [[Documentation Source of Truth]]).
 
 ## What This Does and Does Not Do
 
 - `get_hugo_update` is read-only and safe to call anytime. `check_latest:true`
   makes one bounded outbound request to the official Hugo GitHub API.
+- `bootstrap_hugo` is a one-time setup step for a deployment that has never
+  used managed upgrades: it detects the currently-installed Hugo version,
+  then re-downloads and checksum-verifies *that exact version* from the
+  official release — it never trusts the pre-existing on-disk binary
+  directly — and activates it as the initial managed baseline. Refuses with
+  `bootstrap_unavailable` if a managed version is already active. Without
+  this step, `rollback_hugo` has no target to restore on a system's very
+  first real activation, because the pre-existing unmanaged binary was never
+  itself a managed version. `dry_run` defaults to `true`.
 - `stage_hugo_upgrade` downloads, checksum-verifies, and extracts a release
   into a private managed directory. It never touches the live `hugo` binary.
 - `activate_hugo` atomically swaps a **managed symlink** — never
@@ -21,9 +30,9 @@ it, see [[Documentation Source of Truth]]).
 - `rollback_hugo` atomically restores the previous managed target, same
   no-auto-restart rule.
 
-All four require a `write` bearer. Staging/activation/rollback additionally
-require `hugo_upgrade.enabled: true` in config — status reporting works even
-when disabled.
+All five require a `write` bearer. Bootstrap/staging/activation/rollback
+additionally require `hugo_upgrade.enabled: true` in config — status
+reporting works even when disabled.
 
 ## Why the systemd PATH Change Is Required
 
@@ -70,27 +79,58 @@ After editing either file:
 ssh hugo-vm 'sudo systemctl daemon-reload && sudo systemctl restart mcp-hugo-server-go'
 ```
 
-## Verification Performed (2026-08-10, capability enabled — not yet activated)
+## Verification Performed (2026-08-10, full live cycle)
 
 Enabling this was config-only: prepending an *empty* managed directory to
 `PATH` is safe, since a missing/empty PATH entry is simply skipped by lookup
-and `/usr/local/bin/hugo` (the existing install) resolves exactly as before.
-Confirmed in this order, live:
+and `/usr/local/bin/hugo` (the pre-existing install) resolves exactly as
+before. The full cycle was then exercised live on hugo-vm, in this order:
 
 ```text
 build_site                                    -> status: ok (proves PATH change didn't break Hugo resolution)
 get_hugo_update(check_latest=true)            -> managed_upgrades_enabled: true, installed 0.147.0, latest 0.164.0 available
 stage_hugo_upgrade(v0.164.0, dry_run=false)   -> checksum_verified: true, version_verified: true, staged: true
+activate_hugo(v0.164.0, dry_run=false)        -> activated: true (first activation: previous_target empty, no managed baseline existed yet)
+sudo systemctl restart mcp-hugo-server-go     -> confirmed current/hugo -> versions/v0.164.0/hugo
+rollback_hugo(dry_run=false)                  -> rolled_back: true, restored v0.147.0 (checksum re-verified before symlink restore)
+sudo systemctl restart mcp-hugo-server-go     -> confirmed current/hugo -> versions/v0.147.0/hugo (final state, deliberate)
 ```
 
-`activate_hugo` was deliberately **not** called — enabling the capability is
-not the same as performing an upgrade. The staged `v0.164.0` sits at
-`/var/lib/mcp-hugo-server-go/hugo/versions/v0.164.0/`, mode `0700`, owned by
-the `mcp-hugo-server-go` service account (confirmed via `sudo stat`; the
-`jm` operator account correctly cannot read it directly — that's the design,
+hugo-vm's live `.mcp-activation.json` after this cycle:
+
+```json
+{
+  "active_version": "v0.147.0",
+  "previous_version": "v0.164.0",
+  "previous_checksum": "121847728886057e53cd093fcb99554a8437708663677a05b2a0119ff4bf1f4c",
+  "previous_extended": true
+}
+```
+
+Staged binaries live at `/var/lib/mcp-hugo-server-go/hugo/versions/<vX.Y.Z>/`,
+mode `0700`, owned by the `mcp-hugo-server-go` service account (the `jm`
+operator account correctly cannot read them directly — that's the design,
 not a bug).
 
+**hugo-vm is already bootstrapped** as a side effect of this test cycle — its
+first `activate_hugo` call created the managed baseline that `bootstrap_hugo`
+exists to provide on fresh deployments. Running `bootstrap_hugo` on hugo-vm
+today will correctly refuse with `bootstrap_unavailable`; that refusal is not
+a bug, it's `bootstrap_hugo` doing its job.
+
 ## To Actually Upgrade
+
+On a **fresh deployment that has never used managed upgrades**, run this
+once first — it seeds the initial managed baseline from whatever Hugo is
+already installed, so `rollback_hugo` has something to restore to after the
+very first real upgrade:
+
+```text
+bootstrap_hugo(dry_run=false)
+```
+
+Then, for every upgrade after that (including the first one on an
+already-bootstrapped deployment like hugo-vm):
 
 ```text
 get_hugo_update(check_latest=true)
