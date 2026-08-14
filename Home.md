@@ -8,11 +8,12 @@ Most of this wiki documents that shared, OAuth-backed deployment. Since #782 the
 
 ## What This Repository Is For
 
-`mcp-hugo-server-go` exposes a Hugo site through the Model Context Protocol with strict scope separation. Since #450, there are exactly two internal scopes:
+`mcp-hugo-server-go` exposes a Hugo site through the Model Context Protocol with strict scope separation. Since #450 (extended by #1039/#1050), there are exactly three internal scopes:
 
 - anonymous: safe public discovery only (`.well-known/*`, `auth.md`, server card) — genuinely no auth required for these
 - `read`: full read tool set, including drafts — no client secret needed, obtained via self-serve OAuth registration; **not** the same as "no auth at all" on production (see correction below)
-- `write`: requires a registered OAuth client — implies `read` plus content creation/update/delete, build, validation, and every tool that used to require a separate admin tier
+- `write`: requires a registered OAuth client — implies `read` plus content creation/update/delete, build, and validation tools
+- `admin`: requires an explicitly approved administrator OAuth client — implies `write` plus the four managed Hugo binary lifecycle tools (`stage_hugo_upgrade`, `activate_hugo`, `rollback_hugo`, `bootstrap_hugo`)
 
 > **Correction (2026-07-18, #498).** With OAuth enabled — production's actual
 > config — `/mcp` challenges every request with no `Authorization` header at
@@ -22,7 +23,7 @@ Most of this wiki documents that shared, OAuth-backed deployment. Since #782 the
 > not zero-auth access. See [[Pitfall Anonymous vs Authenticated Server]] for
 > the full correction and live reproduction.
 
-Older scope strings (`content.read`, `content.write`, `site.admin`, `system.admin`, `mcp`, and others) are accepted only as compatibility aliases for `read`/`write` — see [[Scope and Tool Matrix]] for the full alias table.
+Older scope strings (`content.read`, `content.write`, `site.admin`, `system.admin`, `mcp`, and others) are accepted only as compatibility aliases for `read`/`write`/`admin` (`site.admin`/`system.admin` resolve to `admin`) — see [[Scope and Tool Matrix]] for the full alias table.
 
 The server is intended to be compatible with:
 

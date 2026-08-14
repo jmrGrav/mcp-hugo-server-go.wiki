@@ -36,20 +36,22 @@ Use this page to decide which file should be updated when behavior changes. The 
 
 ## Current Scope Model
 
-Since #450, canonical advertised scopes:
+Since #450 (extended by #1039/#1050), canonical advertised scopes:
 
 ```text
 read
 write
+admin
 ```
 
-`write` implies `read`, plus every tool that used to require a separate `site.admin` tier. `read` is fully ungated — no client secret needed, and it includes tools that used to require `content.read` (e.g. `validate_site`, `build_agent_context`) — see [[Pitfall Anonymous vs Authenticated Server]].
+`write` implies `read`. `admin` implies `write` (and therefore `read`) and additionally gates the four managed Hugo binary lifecycle tools (`stage_hugo_upgrade`, `activate_hugo`, `rollback_hugo`, `bootstrap_hugo`) — it is a separately-approved tier layered on top of `write`, not a restoration of the old `site.admin` tier. `read` is fully ungated — no client secret needed, and it includes tools that used to require `content.read` (e.g. `validate_site`, `build_agent_context`) — see [[Pitfall Anonymous vs Authenticated Server]].
 
-Compatibility aliases (all older scope strings normalize to one of the two above):
+Compatibility aliases (older scope strings normalize to one of the three above; `admin` is canonical, not a legacy alias, listed here only to show which other strings resolve to it):
 
 ```text
-content.read, reader, mcp                                  -> read
-content.write, site.admin, system.admin, admin, and others  -> write
+content.read, reader, mcp                        -> read
+content.write                                     -> write
+site.admin, system.admin, and underscore variants -> admin
 ```
 
 See `docs/mcp-contract.md` §6.12 for the exact alias table. Do not reintroduce a third canonical scope (e.g. a restricted "reader" tier, or a separate admin tier) unless the code, tests, discovery metadata, README, wiki, and release notes are all updated intentionally.

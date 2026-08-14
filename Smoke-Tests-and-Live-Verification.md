@@ -52,7 +52,7 @@ Do not treat HTTP 302 as success by itself. Inspect the `Location` header:
 curl -skI "https://mcp.arleo.eu/authorize?response_type=code&client_id=CLIENT_ID&redirect_uri=REDIRECT_URI&scope=write&state=test&code_challenge=CHALLENGE&code_challenge_method=S256"
 ```
 
-(`scope=content.read+content.write+site.admin` still works too — accepted as legacy compatibility aliases, all normalizing to `write` since #450 — but `scope=write` is the canonical form to use going forward.)
+(`scope=content.read+content.write+site.admin` still works too — accepted as legacy compatibility aliases (`content.read`->`read`, `content.write`->`write`, `site.admin`->`admin`, not `write`) — but `scope=write` is the canonical form to use going forward.)
 
 Success redirects with:
 

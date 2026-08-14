@@ -100,7 +100,7 @@ if !allowedScope(scope, c.Scope) {
 | 2 | `content.write` | required |
 | 3 | `site.admin` | required |
 
-> **Terminology note (#450, later):** this table describes the pre-#450 four-tier model, current at the time this pitfall was fixed. Since #450 the server enforces exactly two canonical scopes, `read` and `write` (`write` implies `read`, folding in everything `site.admin` used to gate) — `content.read`/`content.write`/`site.admin`/`system.admin` are all now compatibility aliases only, not active tiers. See [[OAuth Clients and Scopes]] and [[Scope and Tool Matrix]] for the current model.
+> **Terminology note (#450, later; scope model extended by #1039/#1050):** this table describes the pre-#450 four-tier model, current at the time this pitfall was fixed. Since #450 the server enforces three canonical scopes, `read`, `write`, and `admin` (`write` implies `read`; `admin` implies `write` and separately gates the four managed Hugo binary lifecycle tools) — `content.read`/`content.write` are compatibility aliases for `read`/`write`, and `site.admin`/`system.admin` are compatibility aliases for `admin`, not `write`. See [[OAuth Clients and Scopes]] and [[Scope and Tool Matrix]] for the current model.
 
 ---
 

@@ -4,16 +4,17 @@ This page summarizes how OAuth client configuration should work for Claude, Chat
 
 ## Canonical Scopes
 
-Since #450, the server advertises exactly two canonical scopes:
+Since #450 (extended by #1039/#1050), the server advertises exactly three canonical scopes:
 
 ```text
 read
 write
+admin
 ```
 
-`write` implies `read` — there is no longer a separate admin/build tier; every tool that used to require `site.admin` now just requires `write`.
+`write` implies `read`, and `admin` implies `write` (and therefore `read`). `admin` is a separately-approved tier on top of `write` — it does not replace or narrow `write`, it only gates the four managed Hugo binary lifecycle tools (`stage_hugo_upgrade`, `activate_hugo`, `rollback_hugo`, `bootstrap_hugo`). Every other tool that used to require `site.admin` under the pre-#450 four-tier model was folded into `write`, not `admin` — `admin` is new, narrow, and additive, not a restoration of the old `site.admin` tier.
 
-Every scope string from the older four-tier model (`content.read`, `content.write`, `site.admin`, `system.admin`) and a few other historical aliases (`mcp`, `reader`, `admin`, `system_admin`, `siteadmin`) are still accepted, but purely as compatibility aliases that normalize to `read` or `write` — none of them are advertised as a recommended or distinct scope anymore. See [[Scope and Tool Matrix]] and `docs/mcp-contract.md` §6.12 for the exact alias table.
+Every scope string from the older four-tier model (`content.read`, `content.write`, `site.admin`, `system.admin`) and a few other historical aliases (`mcp`, `reader`, `system_admin`, `siteadmin`) are still accepted, but purely as compatibility aliases that normalize to `read`, `write`, or `admin` — `site.admin`/`system.admin` and their casing/underscore variants normalize to `admin`, not `write`. None of the legacy strings are advertised as a recommended or distinct scope anymore. See [[Scope and Tool Matrix]] and `docs/mcp-contract.md` §6.12 for the exact alias table.
 
 ## Scope Tiers
 
@@ -22,6 +23,7 @@ Every scope string from the older four-tier model (`content.read`, `content.writ
 | anonymous | safe public discovery and limited read-only tools, no scope required at the ACL layer |
 | `read` | no scope required beyond holding any valid token (no client secret needed to obtain one) — full read surface, including drafts; every Anonymous tool plus all richer read tools |
 | `write` | requires a registered OAuth client (secret + `oauth-clients.yaml` entry) — full `read` surface plus create/update/delete content, build/site-ops, and integrity/diagnostic tools |
+| `admin` | requires an explicitly approved administrator OAuth client — full `write` surface plus the four managed Hugo binary lifecycle tools (`stage_hugo_upgrade`, `activate_hugo`, `rollback_hugo`, `bootstrap_hugo`) |
 
 > **Correction (2026-07-18, #498).** "No auth at all" in the table above
 > describes the tool-scope ACL, not whether `/mcp` itself requires a bearer

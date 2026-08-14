@@ -21,14 +21,15 @@ This page groups the known operational pitfalls for `mcp-hugo-server-go`.
 
 ## Current Scope Rule
 
-Since #450, the server enforces exactly **two** canonical scopes:
+Since #450 (extended by #1039/#1050), the server enforces exactly **three** canonical scopes:
 
 ```text
 read
 write
+admin
 ```
 
-`write` implies `read`, plus every tool that used to require a separate `site.admin` tier. Every other historical scope string (`content.read`, `content.write`, `site.admin`, `system.admin`, `mcp`, `reader`, `admin`, and more) is accepted only as a compatibility alias for one of the two — see [[Scope and Tool Matrix]] and `docs/mcp-contract.md` §6.12 for the full alias table.
+`write` implies `read`. `admin` implies `write` (and therefore `read`) and additionally gates the four managed Hugo binary lifecycle tools (`stage_hugo_upgrade`, `activate_hugo`, `rollback_hugo`, `bootstrap_hugo`) — it is a separately-approved tier layered on top of `write`, not a restoration of the old `site.admin` tier; every other tool that used to require `site.admin` stays under `write`. Every other historical scope string (`content.read`, `content.write`, `site.admin`, `system.admin`, `mcp`, `reader`, and more) is accepted only as a compatibility alias for one of the three (`site.admin`/`system.admin` resolve to `admin`, not `write`) — see [[Scope and Tool Matrix]] and `docs/mcp-contract.md` §6.12 for the full alias table.
 
 If a page describes `content.read`/`content.write`/`site.admin`/`system.admin` as active standalone tiers (rather than legacy aliases), treat that as stale documentation and fix it.
 
