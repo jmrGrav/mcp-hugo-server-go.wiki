@@ -116,17 +116,42 @@ behavior), PKCE, token — and then made multiple real follow-up `POST
 331ms), successfully retrieving tools/resources/prompts. MCPJam's own
 summary: "0 warnings, 0 errors — everything proceeded as expected."
 
-**Status: confirmed client-side bug in ChatGPT's connector, not a server
-bug.** Same server, same code path, same discovery/DCR/clamping logic —
-one client continues past `initialize` to actually use the session,
-ChatGPT abandons it and restarts from scratch every time, without ever
-calling `tools/list`. Nothing under this project's control was found
-broken across either the pre-registered static client or DCR. Suggested
-next steps if revisited: (1) file feedback via help.openai.com as
-ChatGPT's own error banner suggests, referencing this exact log pattern
-and the MCPJam control-test contrast; (2) if OpenAI ships an updated
-connector client, re-test with a fresh connector before assuming it's
-fixed.
+**Binary-identity check (the strongest evidence here):** the operator
+pushed back that this connector "was working fine a while ago" — a fair
+challenge, since a claim of "client bug" needs to survive that. Checked:
+`/usr/local/bin/mcp-hugo-server-go` on hugo-vm had mtime **2026-08-16
+17:19**, unchanged, right up until this investigation. `journalctl`
+confirms a **real, complete, successful session** for this exact
+`chatgpt-write` client on **2026-08-17 06:53:59** — `authorize` ->
+`token` -> session created -> multiple `/mcp` calls ->
+`tool_call: get_capabilities -> success`. The regular `refresh_token`
+cadence (every few hours) continues cleanly through **2026-08-17
+22:49:39**, then stops; the next entry is a fresh `authorize` on
+**2026-08-20 07:43:20**, and every attempt from that point on (5+,
+across the static client, a fresh DCR client, and multiple ChatGPT UI
+retries) exhibits the broken one-request-then-abandon pattern described
+above.
+
+Since the server binary is byte-for-byte unchanged between the last
+known-good session (Aug 17) and the first observed failure (Aug 20),
+the server cannot be the source of the behavior change — there is no
+code or config diff to point to. Whatever changed happened in that
+~2-day gap on the client side. The ChatGPT connector UI shows "Nom de
+la version: dev mode" / "Statut de l'examen: development" (OpenAI's
+Apps SDK connector framework, still actively evolving) — consistent
+with a client-side update landing in that window.
+
+**Status: client-side regression, most likely in ChatGPT's own
+connector client, evidenced by an unchanged server binary bracketing a
+known-good session and the first-observed-broken session.** Not
+provable beyond that without access to OpenAI's own client release
+history. Nothing under this project's control was found broken across
+the pre-registered static client, a fresh DCR client, or the MCPJam
+control test. Suggested next steps if revisited: (1) file feedback via
+help.openai.com as ChatGPT's own error banner suggests, including this
+exact log pattern, the Aug 17-vs-Aug 20 comparison, and the MCPJam
+control-test contrast; (2) if OpenAI ships an updated connector client,
+re-test with a fresh connector before assuming it's fixed.
 
 ## Interop Smoke
 
