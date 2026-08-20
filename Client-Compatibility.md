@@ -58,6 +58,51 @@ Expected policy:
 - rejected: HTTP, similar malicious hosts, unknown domains, wrong paths
 - unknown DCR clients: no write/admin escalation
 
+### Known issue (2026-08-20): ChatGPT shows "not all authorizations granted" / empty Actions despite a fully successful server-side connection
+
+Reproduced live against `hugo-vm`, both with the pre-existing connector and
+a freshly created one (manually-configured `chatgpt-write` OAuth client,
+not DCR). Symptom in the ChatGPT UI: an orange "Hugo MCP on www.arleo.eu
+est connecté, mais toutes les autorisations demandées n'ont pas été
+accordées" banner, then "Actions: Aucune action de l'application n'est
+disponible pour le moment" — zero tools ever show up, and asking the model
+to use the connector gets an honest "I can't find it in the tools
+available to this runtime" from ChatGPT itself.
+
+**Every layer up to and including MCP session creation is confirmed
+correct server-side.** `journalctl -u mcp-hugo-server-go` for the exact
+window of a reconnect attempt shows this pattern repeat 5 times in one
+session, every single time ending in success:
+
+```text
+POST /mcp (no Authorization header)         -> 401 missing_bearer (expected: RFC 6750 §3.1 discovery trigger)
+GET .well-known/oauth-protected-resource    -> 200
+GET .well-known/oauth-authorization-server  -> 200
+GET .well-known/openid-configuration        -> 404 (expected, see [[Pitfall openid-configuration 404]])
+mcp: session created scope=write rank=1     -> POST /mcp -> 200
+```
+
+Also confirmed: the freshly-created connector correctly requested
+`scope=read write` (current canonical form, checkboxes shown directly in
+ChatGPT's own connector setup UI: read ✓, write ✓, admin ☐) — ruling out
+an earlier theory that ChatGPT was requesting stale pre-#450 legacy scope
+strings.
+
+**The actual gap: in every one of these 5 cycles, exactly one `POST /mcp`
+request is logged (the `initialize` call) and then nothing — no follow-up
+`tools/list` ever arrives.** ChatGPT's client appears to treat the
+first, expected 401 challenge as a hard failure and abandon the
+connection attempt client-side, even though its own automatic retry
+succeeds a moment later at the HTTP/session layer. It just never
+continues the MCP handshake past `initialize` to actually ask for tools.
+
+**Status: unresolved, believed to be a ChatGPT-side connector bug, not a
+server bug.** Nothing under this project's control was found broken.
+Suggested next steps if revisited: (1) file feedback via
+help.openai.com as ChatGPT's own error banner suggests, referencing this
+exact log pattern; (2) if OpenAI ships an updated connector client,
+re-test with a fresh connector before assuming it's fixed.
+
 ## Interop Smoke
 
 Run:
