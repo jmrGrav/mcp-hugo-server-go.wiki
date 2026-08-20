@@ -54,7 +54,7 @@ content.write                                     -> write
 site.admin, system.admin, and underscore variants -> admin
 ```
 
-See `docs/mcp-contract.md` §6.12 for the exact alias table. Do not reintroduce a third canonical scope (e.g. a restricted "reader" tier, or a separate admin tier) unless the code, tests, discovery metadata, README, wiki, and release notes are all updated intentionally.
+See `docs/mcp-contract.md` §6.12 for the exact alias table. `admin` (#1039/#1050) is the one time this project has deliberately added a canonical scope beyond the #450 `read`/`write` pair — narrow and additive (four managed Hugo lifecycle tools only), not a restoration of the old four-tier model. Do not introduce a fourth canonical scope (e.g. a restricted "reader" tier carved out of `read`) unless the code, tests, discovery metadata, README, wiki, and release notes are all updated intentionally together.
 
 ## Update Checklist
 

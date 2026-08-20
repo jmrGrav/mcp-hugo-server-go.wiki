@@ -6,13 +6,13 @@ This page tracks client-facing expectations. Treat live client behavior as drift
 
 | Client | Expected behavior |
 | --- | --- |
-| Claude.ai custom connector | OAuth + MCP discovery; a client with the `write` scope should see the full write/build/admin tool set after authenticated reconnect |
+| Claude.ai custom connector | OAuth + MCP discovery; a client with the `write` scope should see the full write/build/diagnostic tool set (everything except the four `admin`-gated Hugo lifecycle tools) after authenticated reconnect |
 | Claude Desktop | Connects to `https://mcp.arleo.eu/mcp` with MCP-compatible discovery |
 | ChatGPT custom connector | OAuth flow and scoped tool access |
-| Le Chat custom connector | OAuth flow and scoped tool access, same 2-scope (`read`/`write`) model as the other clients |
+| Le Chat custom connector | OAuth flow and scoped tool access, same 3-tier (`read`/`write`/`admin`) model as the other clients |
 | MCP Inspector | Anonymous read-only MCP inspection |
 
-Since #450 there is no separate "admin" scope — a client either has `read` (auto-registered, no secret) or `write` (registered client, implies `read` plus every build/admin/diagnostic tool). See [[Scope and Tool Matrix]].
+> **Correction (v1.9.2 docs pass).** This page previously said "since #450 there is no separate admin scope" — that described the model *before* #1039/#1050 extended it to a genuine three-tier `read`/`write`/`admin`. `admin` is now a separately-approved tier on top of `write`, gating only the four managed Hugo binary lifecycle tools (`stage_hugo_upgrade`, `activate_hugo`, `rollback_hugo`, `bootstrap_hugo`) — it does not narrow or replace `write`. See [[OAuth Clients and Scopes]] and [[Scope and Tool Matrix]] for the current, authoritative model.
 
 ## URLs to Configure
 

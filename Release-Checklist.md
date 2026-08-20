@@ -4,23 +4,26 @@ Use this page as the high-level release gate. The repository file `docs/release-
 
 ## Local Verification
 
-Run from the repository root:
+Run from the repository root — kept in sync with `docs/release-checklist.md`, the actual source of truth; if these two ever diverge, trust the repo file and update this page:
 
 ```bash
-gofmt -w <changed-go-files>
 go test ./...
 go test -race ./...
 go vet ./...
 staticcheck ./...
 govulncheck ./...
 gitleaks detect --no-banner --redact --source .
-go run ./cmd/check-changelog -version <tag>
-make check-changelog RELEASE_VERSION=<tag>
 go test ./... -coverprofile=coverage.out
 go tool cover -func=coverage.out | tail -n 1
+go run ./cmd/check-changelog -version <tag>
+go run ./cmd/check-readme-release
+make check-changelog RELEASE_VERSION=<tag>
+make check-readme-release
+scripts/check-agent-ready.sh
+SMOKE_LIVE=1 scripts/smoke-agent-interop.sh
 ```
 
-CI threshold stays intentionally lower than the desired real coverage buffer. Do not raise or lower the CI threshold as a substitute for meaningful tests.
+`gofmt` is not a separate manual step here — CI's own `gofmt check` job gates every PR on it, so a release built from a green `main` is already clean. CI's coverage threshold stays intentionally lower than the desired real coverage buffer; do not raise or lower it as a substitute for meaningful tests. As of v1.9.2 a second, independent diff-coverage gate also requires each PR's own changed lines to individually clear 85%, so the aggregate floor can no longer be eroded by one under-tested PR balanced against already-well-covered files elsewhere.
 
 ## Live Agent Interop Gate
 

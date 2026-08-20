@@ -56,6 +56,8 @@ Add the actual URI Claude.ai sends to `oauth-clients.yaml`:
   scope: site.admin
 ```
 
+> **Terminology note (#450, later; scope model extended by #1039/#1050):** `site.admin` was canonical at the time of this v1.2.9 fix. It still works today as a compatibility alias, but now normalizes to `admin` (a narrower, separately-approved tier gating only the four managed Hugo binary lifecycle tools) — not `write`. A client that actually needs the full write/build/diagnostic surface today should be configured with `scope: write`. See [[OAuth Clients and Scopes]] for the current model.
+
 ---
 
 ## Lesson

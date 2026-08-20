@@ -5,7 +5,7 @@
 | | Remote HTTP + OAuth | Local stdio |
 | --- | --- | --- |
 | Who it's for | Multi-user / shared instance (this project's own `mcp.arleo.eu`) | One person editing their own Hugo site |
-| Auth | OAuth 2.1, `read`/`write` scopes | None — stdio's whole premise is a trusted local single-user process |
+| Auth | OAuth 2.1, `read`/`write`/`admin` scopes (see [[OAuth Clients and Scopes]]) | None — stdio's whole premise is a trusted local single-user process |
 | Setup cost | Reverse proxy, TLS cert, OAuth client registration | Download a binary (or `npx`), point it at your site |
 | Install methods | Self-hosted only | `npx`, npm global install, or a `.mcpb` desktop extension (download from GitHub Releases; Directory listing submitted, pending review) |
 

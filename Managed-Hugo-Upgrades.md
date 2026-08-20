@@ -30,9 +30,13 @@ page is not a copy of it, see [[Documentation Source of Truth]]).
 - `rollback_hugo` atomically restores the previous managed target, same
   no-auto-restart rule.
 
-All five require a `write` bearer. Bootstrap/staging/activation/rollback
-additionally require `hugo_upgrade.enabled: true` in config — status
-reporting works even when disabled.
+`get_hugo_update` requires a `write` bearer. The other four —
+`bootstrap_hugo`, `stage_hugo_upgrade`, `activate_hugo`, `rollback_hugo` —
+require `admin` (see [[OAuth Clients and Scopes]]: `admin` is a
+separately-approved tier on top of `write` that exists specifically to gate
+these four managed Hugo binary lifecycle tools). Bootstrap/staging/
+activation/rollback additionally require `hugo_upgrade.enabled: true` in
+config — status reporting works even when disabled.
 
 ## Why the systemd PATH Change Is Required
 

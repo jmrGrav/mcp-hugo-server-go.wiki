@@ -74,7 +74,7 @@ After reconnecting Claude.ai:
 
 - The connector should complete OAuth without `invalid_scope`.
 - Read-only UX labels in Claude.ai do not mean anonymous access — but since #450, most read-only tools genuinely *are* anonymous now (see below).
-- A `write`-scoped connector should see the full write/build/admin tool set beyond the read surface.
+- A `write`-scoped connector should see the full write/build/diagnostic tool set beyond the read surface — everything except the four `admin`-gated managed Hugo lifecycle tools (`stage_hugo_upgrade`/`activate_hugo`/`rollback_hugo`/`bootstrap_hugo`; see [[OAuth Clients and Scopes]]).
 - `Verify SRI integrity` requires `write`.
 - `Validate site` and `Validate front matter` are ungated since #450 — they appear even with **no** `Authorization` header at all, not just for authenticated callers. If a smoke run shows them missing from an anonymous `tools/list`, that's a regression of #450, not expected behavior.
 

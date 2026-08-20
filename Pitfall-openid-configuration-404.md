@@ -2,6 +2,7 @@
 
 **Affects:** ChatGPT OAuth discovery  
 **Observed:** 2026-07-05  
+**Reconfirmed live:** 2026-08-20 (v1.9.2 prep) — same 404-then-success pattern seen in production logs while diagnosing an unrelated ChatGPT connector warning; ChatGPT's `/mcp` call succeeded moments after this 404, unaffected by it.  
 **Status:** Expected — no fix needed
 
 ---
