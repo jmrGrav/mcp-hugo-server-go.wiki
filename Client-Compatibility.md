@@ -96,12 +96,37 @@ connection attempt client-side, even though its own automatic retry
 succeeds a moment later at the HTTP/session layer. It just never
 continues the MCP handshake past `initialize` to actually ask for tools.
 
-**Status: unresolved, believed to be a ChatGPT-side connector bug, not a
-server bug.** Nothing under this project's control was found broken.
-Suggested next steps if revisited: (1) file feedback via
-help.openai.com as ChatGPT's own error banner suggests, referencing this
-exact log pattern; (2) if OpenAI ships an updated connector client,
-re-test with a fresh connector before assuming it's fixed.
+**Update (same day, confirmed via a second reproduction and a control
+test):** re-tested with a fully fresh Dynamic Client Registration
+connector (not the pre-registered `chatgpt-write` static client). DCR
+itself worked correctly — `POST /register` succeeded, `scope=read write
+admin` was correctly clamped to `read` (DCR-registered clients get a
+read-only ceiling by design), token issued, session created, `200`
+returned. **35 seconds later, ChatGPT restarted the entire OAuth+MCP
+handshake from scratch** — fresh discovery, fresh `/authorize`, fresh
+token exchange, fresh session — rather than continuing the session it
+already had with a `tools/list` call. Same one-`POST /mcp`-then-nothing
+pattern both times.
+
+**Control test, same server, same time window: [MCPJam](https://app.mcpjam.com)**
+(a dedicated MCP debugging client) ran the identical flow — discovery,
+DCR, `scope=read write admin` clamped to `read` (identical clamping
+behavior), PKCE, token — and then made multiple real follow-up `POST
+/mcp` calls with actual processing time (25ms, 30ms, one `GET /mcp` at
+331ms), successfully retrieving tools/resources/prompts. MCPJam's own
+summary: "0 warnings, 0 errors — everything proceeded as expected."
+
+**Status: confirmed client-side bug in ChatGPT's connector, not a server
+bug.** Same server, same code path, same discovery/DCR/clamping logic —
+one client continues past `initialize` to actually use the session,
+ChatGPT abandons it and restarts from scratch every time, without ever
+calling `tools/list`. Nothing under this project's control was found
+broken across either the pre-registered static client or DCR. Suggested
+next steps if revisited: (1) file feedback via help.openai.com as
+ChatGPT's own error banner suggests, referencing this exact log pattern
+and the MCPJam control-test contrast; (2) if OpenAI ships an updated
+connector client, re-test with a fresh connector before assuming it's
+fixed.
 
 ## Interop Smoke
 
