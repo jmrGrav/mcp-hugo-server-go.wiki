@@ -28,7 +28,7 @@ Older scope strings (`content.read`, `content.write`, `site.admin`, `system.admi
 The server is intended to be compatible with:
 
 - Claude Desktop and Claude.ai remote MCP connectors
-- ChatGPT MCP/custom connector flows
+- ChatGPT MCP/custom connector flows (availability is plan-dependent; see [[Pitfall ChatGPT Plus MCP Availability]])
 - OAuth/OIDC discovery
 - MCP server cards
 - IsItAgentReady Agent-Native discovery checks
@@ -87,6 +87,7 @@ live config, not an inert backup.
   - [[Pitfall OAuth Client Max Scope]] — scope clamping vs rejection
   - [[Pitfall Anonymous vs Authenticated Server]] — tool boundary between scopes
   - [[Pitfall openid-configuration 404]] — ChatGPT OIDC probe returns 404 (expected)
+  - [[Pitfall ChatGPT Plus MCP Availability]] — OAuth and `initialize` succeed, but the tested Plus account exposes no tools
   - [[Pitfall Release Tag Drift]] — release tag points behind verified main
 - [[Live Deployment Runbook]]
 - [[Managed Hugo Upgrades]]

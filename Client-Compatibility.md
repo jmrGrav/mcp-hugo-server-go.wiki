@@ -8,7 +8,7 @@ This page tracks client-facing expectations. Treat live client behavior as drift
 | --- | --- |
 | Claude.ai custom connector | OAuth + MCP discovery; a client with the `write` scope should see the full write/build/diagnostic tool set (everything except the four `admin`-gated Hugo lifecycle tools) after authenticated reconnect |
 | Claude Desktop | Connects to `https://mcp.arleo.eu/mcp` with MCP-compatible discovery |
-| ChatGPT custom connector | OAuth flow and scoped tool access |
+| ChatGPT custom connector | Compatible MCP client; actual tool availability is plan-dependent. The tested Plus account currently stops after `initialize`; see [[Pitfall ChatGPT Plus MCP Availability]] |
 | Le Chat custom connector | OAuth flow and scoped tool access, same 3-tier (`read`/`write`/`admin`) model as the other clients |
 | MCP Inspector | Anonymous read-only MCP inspection |
 
@@ -91,10 +91,9 @@ strings.
 **The actual gap: in every one of these 5 cycles, exactly one `POST /mcp`
 request is logged (the `initialize` call) and then nothing — no follow-up
 `tools/list` ever arrives.** ChatGPT's client appears to treat the
-first, expected 401 challenge as a hard failure and abandon the
-connection attempt client-side, even though its own automatic retry
-succeeds a moment later at the HTTP/session layer. It just never
-continues the MCP handshake past `initialize` to actually ask for tools.
+successful `initialize` response as the end of the attempt and never
+continues the MCP handshake to ask for tools. The server logs cannot reveal
+which client-side eligibility or validation check causes that decision.
 
 **Update (same day, confirmed via a second reproduction and a control
 test):** re-tested with a fully fresh Dynamic Client Registration
@@ -141,17 +140,26 @@ la version: dev mode" / "Statut de l'examen: development" (OpenAI's
 Apps SDK connector framework, still actively evolving) — consistent
 with a client-side update landing in that window.
 
-**Status: client-side regression, most likely in ChatGPT's own
-connector client, evidenced by an unchanged server binary bracketing a
-known-good session and the first-observed-broken session.** Not
-provable beyond that without access to OpenAI's own client release
-history. Nothing under this project's control was found broken across
+**Status: ChatGPT remains a compatible MCP client, but the tested ChatGPT
+Plus account is not currently usable.** The unchanged server binary
+bracketing a known-good session and the first-observed-broken session proves
+that this was not introduced by a server release. It does not establish the
+behavior of Pro, Business, Enterprise, or Edu accounts. Nothing under this
+project's control was found broken across
 the pre-registered static client, a fresh DCR client, or the MCPJam
 control test. Suggested next steps if revisited: (1) file feedback via
 help.openai.com as ChatGPT's own error banner suggests, including this
 exact log pattern, the Aug 17-vs-Aug 20 comparison, and the MCPJam
 control-test contrast; (2) if OpenAI ships an updated connector client,
 re-test with a fresh connector before assuming it's fixed.
+
+OpenAI's public documentation is inconsistent as of 2026-08-20: its
+[developer-mode guide](https://developers.openai.com/api/docs/guides/developer-mode)
+lists Plus among eligible accounts, while the
+[Help Center availability article](https://help.openai.com/fr-fr/articles/12584461-developer-mode-and-mcp-apps-in-chatgpt)
+limits full MCP to Business/Enterprise/Edu, describes Pro as read/fetch-only,
+and omits Plus. See [[Pitfall ChatGPT Plus MCP Availability]] for the concise
+operator decision tree.
 
 ## Interop Smoke
 

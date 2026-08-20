@@ -84,7 +84,9 @@ After reconnecting ChatGPT:
 
 - The redirect URI must be accepted only if it matches the configured HTTPS host/path policy.
 - Unknown redirect hosts must not get the `write` scope.
-- A `write`-scoped client should see write/build tools; only a registered client with `write` gets them at all.
+- On an eligible plan, a `write`-scoped client should see write/build tools; only a registered client with `write` gets them at all.
+- Confirm that `initialize` is followed by `notifications/initialized` and `tools/list`. OAuth success and session creation alone do not prove usable ChatGPT integration.
+- If the connection stops after `initialize`, compare with a neutral MCP client before changing server OAuth policy. See [[Pitfall ChatGPT Plus MCP Availability]] for the plan-specific incident reproduced on 2026-08-20.
 
 ## Cache and Proxy Check
 

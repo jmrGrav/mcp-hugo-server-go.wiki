@@ -14,6 +14,7 @@ This page groups the known operational pitfalls for `mcp-hugo-server-go`.
 - [[Pitfall OAuth Client Max Scope]]
 - [[Pitfall Redirect URI Exact Matching]]
 - [[Pitfall Claude auth callback vs oauth callback]]
+- [[Pitfall ChatGPT Plus MCP Availability]]
 
 ## Release Process
 
