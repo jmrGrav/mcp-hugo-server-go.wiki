@@ -20,6 +20,10 @@ This page groups the known operational pitfalls for `mcp-hugo-server-go`.
 
 - [[Pitfall Release Tag Drift]]
 
+## Build and Tooling
+
+- [[Pitfall SRI Minify Unquoted Attributes]]
+
 ## Current Scope Rule
 
 Since #450 (extended by #1039/#1050), the server enforces exactly **three** canonical scopes:

@@ -96,6 +96,31 @@ as a different system user (`mcp-hugo-server-go`, not `hugo-mcp`) — see
 for that specific diagnosis path, which is not fixed by the `ReadWritePaths`
 check the tool's own error message suggests.
 
+### Third occurrence: the weekly SRI/dependency cron job (2026-08-22)
+
+`hugo-vm:/home/jm/scripts/check-sri-versions.sh` (a weekly Monday cron,
+external to this repo — auto-bumps pinned CDN library versions in
+`data/sri.yaml`/`assets/data/cdn/jsdelivr.yml`, rebuilds, deploys, purges
+Cloudflare) and `hugo-vm:/home/jm/deploy.sh` both ran a bare `hugo` as user
+`jm`. Once `build_site` had ever run once, `public/` became entirely owned
+by `mcp-hugo-server-go`, so **every single weekly run failed** — both the
+forward rebuild and its own rollback-rebuild attempt — leaving 9 BetterStack
+incidents open for weeks with nothing pointing at the real cause (the
+script's own diagnostic file, `/tmp/hugo-build.$$`, was `rm -f`'d
+unconditionally right after the log line telling you to go read it).
+
+Fix applied: both scripts now run their `hugo`/deploy steps via
+`sudo -u mcp-hugo-server-go` instead of granting `jm` broader access to
+`public/` — `jm` already had unrestricted passwordless sudo on this host, so
+no new sudoers rule was needed. Also stopped deleting the diagnostic log on
+failure. A live run after the fix applied both pending version bumps,
+succeeded end to end, and auto-resolved all 9 stuck incidents in one pass.
+
+This exposed a **second, independent bug**: `hugo --minify` (used by these
+external scripts, never by `build_site` itself) produces HTML with unquoted
+attributes by default, which `check_sri_versions`'s own regex doesn't parse
+— see [[Pitfall SRI Minify Unquoted Attributes]] (#1252).
+
 ## Live Verification
 
 ```bash
