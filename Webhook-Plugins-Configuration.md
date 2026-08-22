@@ -1,6 +1,6 @@
 # Webhook Plugins Configuration
 
-After a successful `build_site` call, the Hugo MCP server can automatically trigger up to three post-build plugins: Cloudflare cache purge, IndexNow submission, and Google Indexing API notification. All three are opt-in — if the relevant config section is absent or empty, the plugin is silently skipped. Failures in any plugin are logged as warnings and do not affect the build response.
+After a successful `build_site` call, the Hugo MCP server can automatically trigger up to four post-build plugins: Cloudflare cache purge, IndexNow submission, Google Indexing API notification, and (as of 2026-08-22) a BetterStack heartbeat ping. All four are opt-in — if the relevant config section is absent or empty, the plugin is silently skipped. Failures in any plugin are logged as warnings and do not affect the build response.
 
 This page covers how to provision credentials for each plugin, configure them in `/etc/mcp-hugo-server-go/config.yaml`, and harden the setup for production.
 
@@ -41,6 +41,9 @@ google_indexing:
   service_account_path: /etc/mcp-hugo-server-go/google-sa.json
   daily_quota_limit: 180         # Google allows 200/day; 180 gives a safety margin
   quota_state_path: /var/lib/mcp-hugo-server-go/google-index-quota.json
+
+heartbeat_hooks:
+  - https://uptime.betterstack.com/api/v1/heartbeat/YOUR_HEARTBEAT_ID
 ```
 
 Omit any section you do not need. Each plugin checks for the presence of its own section independently.
@@ -149,6 +152,29 @@ google_indexing:
 
 ---
 
+## Plugin 4: BetterStack Heartbeat
+
+Pings a BetterStack dead-man's-switch heartbeat monitor after every `build_site` call — unsuffixed URL on success, `/fail` appended on `OnBuildFailed`. Fires asynchronously in a detached goroutine with a 15s bounded timeout; it never blocks the build response, and a ping failure is only logged as a warning. `run_post_build_hooks` also accepts an optional `status` param (`"success"`/`"fail"`) to report a build/deploy result by hand outside the `build_site` path — this is what `deploy.yml`'s `heartbeat_report` job uses via `DEPLOY_HEARTBEAT_URL`, since a deploy pipeline's pass/fail isn't itself a `build_site` call.
+
+**Treat the heartbeat URL as a secret, not a public identifier.** Anyone who learns it can POST arbitrary success/fail pings and mask a real incident or trigger a false one. Never commit the real value — host-local `config.yaml` only (root-owned, outside git) plus the deploy pipeline's secret store.
+
+### Provision
+
+1. Create a heartbeat monitor in BetterStack (Monitors → Heartbeats → New).
+2. Set the expected period/grace to match your deploy + build cadence.
+3. Copy the ping URL — shown on the monitor's detail page.
+
+### Configure
+
+```yaml
+heartbeat_hooks:
+  - "https://uptime.betterstack.com/api/v1/heartbeat/YOUR_HEARTBEAT_ID"
+```
+
+Multiple URLs are supported (pings all of them); most deployments only need one.
+
+---
+
 ## Systemd Sandboxing
 
 If the service unit uses `ReadWritePaths` (recommended), ensure the quota state directory and site directories are listed:
@@ -175,5 +201,6 @@ systemctl restart mcp-hugo-server-go
 | Cloudflare Cache Purge | `build_site` (full zone), `delete_page` (single URL) | None | Warning logged; build succeeds |
 | IndexNow | `build_site` | Taxonomy + search pages | Warning logged; build succeeds |
 | Google Indexing API | `build_site` | Taxonomy + search pages | Warning logged; build succeeds |
+| BetterStack Heartbeat | `build_site` (success and `OnBuildFailed`), or manually via `run_post_build_hooks(status=...)` | N/A | Warning logged; build succeeds (async, never blocks) |
 
-All three plugins fire in sequence. No plugin failure blocks the others or the build response.
+All four plugins fire in sequence (heartbeat fires asynchronously). No plugin failure blocks the others or the build response.
