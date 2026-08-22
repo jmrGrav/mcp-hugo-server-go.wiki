@@ -36,6 +36,83 @@ Required invariant:
 
 If either `identity_assertion.assertion_types_supported` or `identity_assertion.credential_types_supported` disappears, IsItAgentReady can fail even when OAuth discovery and MCP server card checks still pass.
 
+## 2026-08-22 Regression: Stale oauth-protected-resource Scopes + Missing ARD ai-catalog.json
+
+Symptom:
+
+- IsItAgentReady dropped from 100 to 93.
+- API, Auth, MCP & Skill Discovery dropped from `7/7` to a partial score once
+  IsItAgentReady added an eighth check for ARD (Agentic Resource Discovery,
+  [agenticresourcediscovery.org/spec](https://agenticresourcediscovery.org/spec/)).
+
+Root cause (two independent things, found on the **operator host**, not
+`hugo-vm` — see the topology note directly below):
+
+1. `www.arleo.eu/.well-known/oauth-protected-resource` was a `return 200`
+   literal hardcoded directly into the OpenResty vhost. Its
+   `scopes_supported` had never been updated after the `read`/`write`/`admin`
+   canonical scope model landed (#450) and was still advertising the legacy
+   `content.read`/`content.write`/`site.admin` strings.
+2. `www.arleo.eu/.well-known/ai-catalog.json` had no `location` block at all
+   in the OpenResty vhost, so it fell through to the catch-all and returned a
+   403 instead of the ARD manifest IsItAgentReady now expects.
+
+Both were fixed directly in
+`/etc/nginx/sites-enabled/www.arleo.eu` on the operator host (see below), and
+the corrected examples were published back to the repo in
+[`docs/agent-ready-howto.md`](https://github.com/jmrGrav/mcp-hugo-server-go/blob/main/docs/agent-ready-howto.md)
+and
+[`docs/examples/agent-ready/openresty-www.arleo.eu.conf`](https://github.com/jmrGrav/mcp-hugo-server-go/blob/main/docs/examples/agent-ready/openresty-www.arleo.eu.conf)
+(PR #1247).
+
+**Topology correction that cost real diagnosis time**: OpenResty and
+CrowdSec do not run on `hugo-vm`. They run on the **operator host itself**
+(the machine that runs day-to-day operator/agent sessions against this
+repo) — that host is the actual gateway for both `www.arleo.eu` and
+`mcp.arleo.eu`. `hugo-vm` only runs the Hugo build output and the
+`mcp-hugo-server-go` systemd service; its own nginx vhost is a minimal
+`server_name _` catch-all with no `.well-known/` logic at all. SSH-ing to
+`hugo-vm` to look for `.well-known/` routing, WAF, or CrowdSec behavior is a
+dead end — check `/etc/nginx/sites-available/` (and, critically, the
+actually-*loaded* `/etc/nginx/sites-enabled/`, which had drifted from
+`sites-available` here) **on the operator host first**.
+
+Fixed OpenResty block pattern (see the full example file for the complete
+vhost):
+
+```nginx
+location = /.well-known/oauth-protected-resource {
+    default_type application/json;
+    add_header Cache-Control "public, max-age=300" always;
+    add_header Access-Control-Allow-Origin "*" always;
+    return 200 '{"resource":"https://www.arleo.eu","authorization_servers":["https://mcp.arleo.eu"],"bearer_methods_supported":["header"],"scopes_supported":["read","write","admin"],"resource_documentation":"https://mcp.arleo.eu/auth.md"}';
+}
+
+location = /.well-known/ai-catalog.json {
+    proxy_pass         http://192.168.122.69:80;
+    proxy_http_version 1.1;
+    proxy_set_header   Host              $host;
+    proxy_set_header   X-Real-IP         $remote_addr;
+    proxy_set_header   X-Forwarded-Proto $scheme;
+    add_header Cache-Control "public, max-age=300" always;
+    header_filter_by_lua_block {
+        ngx.header["Content-Type"] = "application/json; charset=utf-8"
+    }
+}
+```
+
+`ai-catalog.json` is proxied to Hugo static content (same pattern as
+`api-catalog` and `agent-skills/index.json`), not hand-maintained inline in
+OpenResty — its source lives at
+`/home/jm/hugo-site/static/.well-known/ai-catalog.json` on `hugo-vm`.
+
+Lesson: `scopes_supported` on `www.arleo.eu/.well-known/oauth-protected-resource`
+is a literal string baked into OpenResty config, not derived from the MCP
+server at request time — it can silently drift out of sync with a scope
+model change in this repo (like #450) and nothing in CI catches that, because
+it lives outside the repo entirely. Check it explicitly whenever the OAuth
+scope model changes, per the invariant table in `docs/agent-ready-howto.md`.
+
 ## Hostname Split: www vs mcp
 
 Keep these roles separate:

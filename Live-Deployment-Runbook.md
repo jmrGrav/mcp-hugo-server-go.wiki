@@ -32,22 +32,28 @@ docs/examples/agent-ready/static/llms.txt
 docs/examples/agent-ready/static/robots.txt
 ```
 
-Live host paths to check before changing code:
+Live host paths to check before changing code — **on the operator host**, not
+`hugo-vm` (OpenResty and CrowdSec run on the operator host itself; `hugo-vm`
+is only the Hugo/MCP backend, see the "Common Mistake" section below):
 
 ```text
-/etc/openresty/sites-enabled/www.arleo.eu
-/etc/openresty/sites-enabled/mcp.arleo.eu
+/etc/nginx/sites-enabled/www.arleo.eu      # note: mirrors /etc/openresty/sites-enabled/
+/etc/nginx/sites-enabled/mcp.arleo.eu
+/etc/nginx/sites-available/www.arleo.eu    # can drift from sites-enabled — check the
+/etc/nginx/sites-available/mcp.arleo.eu    # loaded file, not just this one (2026-08-22)
+```
+
+Hugo VM (`ssh hugo-vm`) paths — the `mcp-hugo-server-go` config and the Hugo
+static/build tree:
+
+```text
 /etc/mcp-hugo-server-go/config.yaml
 /etc/mcp-hugo-server-go/oauth-clients.yaml
 /etc/systemd/system/mcp-hugo-server-go.service
-```
-
-Hugo VM paths:
-
-```text
 /home/jm/hugo-site/static/
 /home/jm/hugo-site/static/auth.md
 /home/jm/hugo-site/static/.well-known/
+/home/jm/hugo-site/static/.well-known/ai-catalog.json
 /var/www/hugo
 /etc/nginx/sites-available/hugo
 ```
@@ -98,6 +104,8 @@ curl -skD - https://mcp.arleo.eu/auth.md -o /tmp/mcp-auth.md
 curl -sk https://mcp.arleo.eu/.well-known/oauth-authorization-server | jq .
 curl -sk https://mcp.arleo.eu/.well-known/oauth-protected-resource | jq .
 curl -sk https://mcp.arleo.eu/.well-known/mcp/server-card.json | jq .
+curl -sk https://www.arleo.eu/.well-known/oauth-protected-resource | jq '.scopes_supported'  # want ["read","write","admin"]
+curl -sk https://www.arleo.eu/.well-known/ai-catalog.json | jq .                              # ARD manifest, want 200 not 403
 SMOKE_LIVE=1 ./scripts/check-agent-ready.sh
 SMOKE_LIVE=1 ./scripts/smoke-agent-interop.sh
 ```
@@ -115,3 +123,14 @@ Do not debug only the Go process when `www.arleo.eu/auth.md` is wrong. That file
 Also do not keep backup vhost files inside the active OpenResty include path.
 `sites-enabled/*` treats `*.bak` files as live configuration if they remain in
 that directory.
+
+**OpenResty/CrowdSec run on the operator host, not `hugo-vm` (confirmed
+again 2026-08-22)**: `hugo-vm` only runs a minimal `server_name _` nginx
+catch-all with no `.well-known/` routing, WAF, or CrowdSec logic at all —
+SSH-ing there to debug a discovery/redirect/WAF question is a dead end.
+The real vhosts, the `.well-known/` allow/deny rules, CSP, and CrowdSec
+AppSec fusion mode all live in `/etc/nginx/sites-available/` (and the
+possibly-drifted `/etc/nginx/sites-enabled/`) **on the operator host
+itself**. See [[AgentReady Pitfalls]] § "2026-08-22 Regression" for the
+incident this caused (a hardcoded, stale `scopes_supported` literal in
+OpenResty, plus a missing `ai-catalog.json` location block) and its fix.
